@@ -1,4 +1,4 @@
-import { ComponentFixture, fakeAsync, flush, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -14,16 +14,19 @@ import { PartientFormComponent } from './partient-form.component';
 describe('PartientFormComponent', () => {
   let component: PartientFormComponent;
   let fixture: ComponentFixture<PartientFormComponent>;
+  let patients: jasmine.SpyObj<PartientService>;
+  const location = { location_id: 'ZAN-001', location_name: 'Test location' };
 
   beforeEach(async () => {
+    patients = jasmine.createSpyObj('PartientService', ['searchPatientEligibility', 'addPartient']);
     await TestBed.configureTestingModule({
       imports: [PartientFormComponent, NoopAnimationsModule],
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: {} },
         { provide: MatDialogRef, useValue: { close: jasmine.createSpy('close') } },
-        { provide: FeedbackService, useValue: { fire: jasmine.createSpy('fire') } },
-        { provide: PartientService, useValue: {} },
-        { provide: LocationService, useValue: { getLocation: () => of({ data: [] }) } },
+        { provide: FeedbackService, useValue: { fire: jasmine.createSpy('fire'), toast: jasmine.createSpy('toast') } },
+        { provide: PartientService, useValue: patients },
+        { provide: LocationService, useValue: { getLocation: () => of({ data: [location] }) } },
         { provide: ReasonsService, useValue: { getAllReasons: () => of({ data: [] }) } },
         { provide: DiagnosisService, useValue: { searchDiagnosis: () => of({ data: [] }) } },
       ],
@@ -39,6 +42,36 @@ describe('PartientFormComponent', () => {
     return [...fixture.nativeElement.querySelectorAll('.ui-form-dialog__actions button')]
       .find((button: HTMLButtonElement) => button.textContent!.includes(text));
   }
+
+  it('keeps the location selected by the eligibility lookup and requires a new selection if edited', fakeAsync(() => {
+    patients.searchPatientEligibility.and.returnValue(of({
+      success: true,
+      data: {
+        location_id: location.location_id, name: 'Ali Juma', zan_id: '123456789',
+        date_of_birth: '2010-01-01', gender: 'Male', phone: '0777000000',
+      },
+    }));
+    patients.addPartient.and.returnValue(of({}));
+    const locationControl = component.patientForm.get('basicInfo.location_id')!;
+    expect(locationControl.hasError('required')).toBeTrue();
+
+    component.patientForm.get('basicInfo.matibabu_card')!.setValue('123456789012');
+    tick(300);
+    expect(locationControl.value).toEqual(location);
+
+    component.locationFilterCtrl.setValue('Typed location');
+    expect(locationControl.hasError('required')).toBeTrue();
+    component.onLocationSelected(location);
+    component.patientForm.get('historyInfo')!.patchValue({
+      file_number: 'A-1', referring_date: new Date(), reason_id: 1, diagnosis_ids: [1],
+      history_of_presenting_illness: 'History', physical_findings: 'Findings',
+      investigations: 'Investigations', management_done: 'Management',
+    });
+    component.selectedFile = new File([], 'history.pdf', { type: 'application/pdf' });
+    component.onSubmit();
+    expect(patients.addPartient.calls.mostRecent().args[0].get('location_id')).toBe('ZAN-001');
+    flush();
+  }));
 
   it('shows card and ID format guidance only after invalid fields have been touched', fakeAsync(() => {
     const card = component.patientForm.get('basicInfo.matibabu_card')!;

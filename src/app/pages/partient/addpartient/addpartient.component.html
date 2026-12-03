@@ -127,9 +127,9 @@
             </mat-option>
           </mat-autocomplete>
           <mat-error
-            *ngIf="patientForm.get('location_id')?.hasError('required')"
+            *ngIf="patientForm.get('location_id')?.invalid"
           >
-            Location is required
+            Select the patient’s location
           </mat-error>
         </mat-form-field>
 

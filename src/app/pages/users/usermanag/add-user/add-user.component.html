@@ -147,11 +147,13 @@
         <div class="form-row">
           <mat-form-field appFormField class="form-field">
             <mat-label>Date of Birth</mat-label>
-            <input matInput [matDatepicker]="picker" formControlName="date_of_birth" placeholder="Choose a date">
+            <input matInput [matDatepicker]="picker" formControlName="date_of_birth" placeholder="Choose a date"
+              [max]="userData ? null : latestRegistrationBirthDate">
             <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
             <mat-datepicker #picker></mat-datepicker>
             <mat-error *ngIf="userForm.controls['date_of_birth'].touched && userForm.controls['date_of_birth'].invalid">
               <span *ngIf="userForm.controls['date_of_birth'].errors?.['required']">This field is mandatory</span>
+              <span *ngIf="userForm.controls['date_of_birth'].hasError('matDatepickerMax')">The user must be at least 18 years old.</span>
             </mat-error>
           </mat-form-field>
         </div>

@@ -4,6 +4,7 @@ import { FormHeaderComponent } from '@shared/ui';
 import { inject, Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
+  AbstractControl,
   ReactiveFormsModule,
   FormBuilder,
   FormGroup,
@@ -102,7 +103,9 @@ export class AddpartientComponent implements OnInit, OnDestroy {
       position: [''],
       dob_type: ['known'],
       date_of_birth: [null],
-      location_id: ['', Validators.required],
+      location_id: [null, [Validators.required, (control: AbstractControl) =>
+        control.value && !control.value.location_id ? { locationSelection: true } : null,
+      ]],
       matibabu_card: ['', [Validators.pattern(/^[0-9]{12}$/)]],
       patient_list_id: [this.data.patientFileId, Validators.required],
       patient_file: [null, Validators.required],
@@ -272,11 +275,7 @@ export class AddpartientComponent implements OnInit, OnDestroy {
         this.formatDate(formValue.date_of_birth, formValue.dob_type)
       );
 
-      const location = formValue.location_id;
-      formData.append(
-        'location_id',
-        typeof location === 'object' ? location.location_id : location
-      );
+      formData.append('location_id', formValue.location_id.location_id);
 
       // if (this.onAttachmentSelected) {
       //   formData.append(

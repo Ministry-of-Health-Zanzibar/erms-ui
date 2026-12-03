@@ -366,6 +366,7 @@ export class PartientFormComponent implements OnInit {
       .subscribe({
         next: (res: any) => {
           const patient = res.data;
+          const location = this.locations.find(option => String(option.location_id) === String(patient?.location_id)) ?? null;
 
           this.isEligible = res.success === false;
 
@@ -388,31 +389,14 @@ export class PartientFormComponent implements OnInit {
 
             phone: patient?.phone || '',
 
-            // keep form value
-            location_id: patient?.location_id
-              ? Number(patient.location_id)
-              : null,
+            location_id: location,
 
             job: patient?.job || '',
 
             position: patient?.position || '',
           });
 
-          // ================================
-          // FIX LOCATION AUTOCOMPLETE DISPLAY
-          // ================================
-
-          if (patient?.geographical_location) {
-            this.locationFilterCtrl.setValue(patient.geographical_location);
-          } else if (patient?.location_id) {
-            const selectedLocation = this.locations.find(
-              (loc) => Number(loc.location_id) === Number(patient.location_id),
-            );
-
-            if (selectedLocation) {
-              this.locationFilterCtrl.setValue(selectedLocation);
-            }
-          }
+          this.locationFilterCtrl.setValue(location ?? '');
         },
 
         error: (err) => {
@@ -455,6 +439,10 @@ export class PartientFormComponent implements OnInit {
 
   listenToLocationSearch() {
     this.locationFilterCtrl.valueChanges.subscribe((search: any) => {
+      if (!this.isEditMode && typeof search === 'string') {
+        this.patientForm.get('basicInfo.location_id')?.setValue(null);
+      }
+
       const searchValue =
         typeof search === 'string' ? search : search?.location_name || '';
 
@@ -630,11 +618,11 @@ export class PartientFormComponent implements OnInit {
     Object.keys(basicInfo).forEach((key) => {
       let value = basicInfo[key];
 
-      if (key === 'location_id') {
-        value = basicInfo.location_id?.location_id;
+      if (key === 'location_id' && typeof value === 'object') {
+        value = value?.location_id;
       }
 
-      if (value !== null && value !== '') {
+      if (value != null && value !== '') {
         formData.append(
           key,
           key === 'date_of_birth' ? this.formatDate(value) : value,

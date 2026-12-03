@@ -1,7 +1,7 @@
 import { TableLoad } from '@shared/utils/table-load';
 import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { SearchableSelectDirective } from '@shared/ui';
-import { AsyncPipe, CommonModule } from '@angular/common';
+import { AsyncPipe, CommonModule, formatDate } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -59,6 +59,7 @@ export class AddUserComponent {
 
   private readonly onDestroy = new Subject<void>()
   readonly data = inject<any>(MAT_DIALOG_DATA);
+  readonly latestRegistrationBirthDate = this.registrationBirthDateLimit(new Date());
   public sidebarVisible:boolean = true
 
   userForm: FormGroup;
@@ -108,6 +109,13 @@ export class AddUserComponent {
 
   onClose() {
     this.dialogRef.close(false)
+  }
+
+  private registrationBirthDateLimit(today: Date): Date {
+    const year = today.getFullYear() - 18;
+    const month = today.getMonth();
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return new Date(year, month, Math.min(today.getDate(), lastDay));
   }
 
   configForm(){
@@ -201,17 +209,25 @@ export class AddUserComponent {
         saveUser(){
          if(this.userForm.valid && !this.submitting){
            this.submitting = true;
-           this.userService.addUser(this.userForm.value).pipe(
+           const payload = {
+             ...this.userForm.value,
+             date_of_birth: formatDate(this.userForm.value.date_of_birth, 'yyyy-MM-dd', 'en-US'),
+           };
+           this.userService.addUser(payload).pipe(
              takeUntil(this.onDestroy),
              finalize(() => this.submitting = false)
            ).subscribe({
              next: response=>{
              if(response.statusCode == 201){
+               const emailFailed = response.credentials_emailed === false;
+               const [email, password] = [response.email, response.password].map(value =>
+                 String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+               );
                this.uiFeedback.fire({
-                 title: "Success",
-                 text: "User saved successfully",
-                 html: "<b>Default Credential</b><br> Username: <b>"+response.email +"</b><br> Password: <b>" +response.password +"</b>",
-                 icon: "success",
+                 title: emailFailed ? 'User created' : 'Success',
+                 text: emailFailed ? response.message : 'User saved successfully',
+                 html: `<b>Default Credential</b><br> Username: <b>${email}</b><br> Password: <b>${password}</b>`,
+                 icon: emailFailed ? 'warning' : 'success',
                  confirmButtonColor: "#4690eb",
                  confirmButtonText: "Continue"
                }).then(() => this.dialogRef.close(true));
