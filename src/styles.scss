@@ -940,6 +940,10 @@ html.dark #print-section {
 }
 
 @import './app/@shared/ui/form-header/form-layout';
+
+.ui-table-region__rows[aria-busy='true'] :is(.mat-mdc-no-data-row, .cdk-no-data-row, app-empty-state) {
+  visibility: hidden;
+}
 @import './app/@shared/ui/filter-select/searchable-select';
 @import './app/@shared/ui/form-field/form-field';
 

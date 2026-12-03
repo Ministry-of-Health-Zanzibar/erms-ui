@@ -17,8 +17,7 @@
 }
 
 .file-viewer__header,
-.file-viewer__toolbar,
-.file-viewer__footer {
+.file-viewer__toolbar {
   flex: 0 0 auto;
 }
 
@@ -34,9 +33,7 @@
 
 .file-viewer__identity,
 .file-viewer__actions,
-.file-viewer__secure-note,
-.file-viewer__footer > span,
-.file-viewer__copy-link {
+.file-viewer__secure-note {
   display: inline-flex;
   align-items: center;
 }
@@ -118,8 +115,7 @@
 }
 
 .file-viewer__action .mat-icon,
-.file-viewer__icon-action .mat-icon,
-.file-viewer__copy-link .mat-icon {
+.file-viewer__icon-action .mat-icon {
   width: 1.05rem;
   height: 1.05rem;
   margin-right: 0.22rem;
@@ -177,10 +173,17 @@
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 18rem;
+  min-height: 0;
   border: 0;
   background: #ffffff;
   box-shadow: 0 0.5rem 1.5rem rgb(15 23 42 / 0.16);
+}
+
+.file-viewer__pdf-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
 }
 
 .file-viewer__stage > app-loading-state {
@@ -247,38 +250,6 @@
   line-height: 1.55;
 }
 
-.file-viewer__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.4rem 1rem;
-  color: var(--rms-text-muted);
-  border-top: 1px solid var(--rms-border);
-  background: var(--rms-surface);
-  font-size: 0.66rem;
-}
-
-.file-viewer__footer .mat-icon {
-  width: 0.95rem;
-  height: 0.95rem;
-  margin-right: 0.25rem;
-  font-size: 0.95rem;
-}
-
-.file-viewer__copy-link {
-  flex: 0 0 auto;
-  min-width: auto;
-  padding: 0 0.35rem !important;
-  color: #2563eb !important;
-  font-size: 0.68rem;
-  font-weight: 750;
-}
-
-.file-viewer__copy-link .mat-icon {
-  margin-right: 0.15rem;
-}
-
 @media (max-width: 700px) {
   .file-viewer__header {
     align-items: flex-start;
@@ -296,8 +267,7 @@
     max-width: calc(100vw - 7rem);
   }
 
-  .file-viewer__toolbar,
-  .file-viewer__footer {
+  .file-viewer__toolbar {
     align-items: flex-start;
     flex-direction: column;
     gap: 0.3rem;

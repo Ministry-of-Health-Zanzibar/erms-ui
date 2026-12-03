@@ -263,8 +263,9 @@ export class SidebarComponent {
   }
 
   private _activateLink() {
+    const path = this.location.path().split(/[?#]/, 1)[0];
     const activeLink = this.navItemLinks.find(
-      (navItem) => navItem.link === this.location.path()
+      (navItem) => navItem.link === path
     );
 
     if (activeLink) {
@@ -295,7 +296,9 @@ export class SidebarComponent {
       .map((group) => {
         const isHospitalDoctor = this.permission.isHospitalDoctor();
         const hospitalDoctorFollowUpAccess = group.name === 'Follow-up' && isHospitalDoctor;
-        const hideGeneralReferralsForHospitalDoctor = group.name === 'Referrals' && isHospitalDoctor;
+        const hideGeneralReferralsForHospitalDoctor = group.name === 'Referrals'
+          && isHospitalDoctor
+          && !this.permission.hasAnyStoredRole(['ROLE DIRECTOR GENERAL']);
 
         if (hideGeneralReferralsForHospitalDoctor) {
           return null;

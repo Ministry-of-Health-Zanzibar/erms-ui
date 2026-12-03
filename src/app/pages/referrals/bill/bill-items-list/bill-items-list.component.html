@@ -4,7 +4,7 @@
   </button>
 </div>
 
-<div class="mat-elevation-z8" *ngIf="!loading; else loadingTemplate">
+<div class="mat-elevation-z8">
   <mat-form-field appFormField appearance="outline" class="w-full mb-4">
     <mat-label>Filter</mat-label>
     <input matInput (input)="applyFilter($event)" placeholder="Search bill items">
@@ -15,7 +15,8 @@
     <button mat-button color="primary" type="button" (click)="loadBillItems()">Retry</button>
   </div>
 
-  <table mat-table [dataSource]="dataSource" matSort class="w-full" *ngIf="!errorMessage">
+  <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading bill items…" refreshLabel="Refresh bill items" (refreshed)="loadBillItems()">
+    <table mat-table [dataSource]="dataSource" matSort class="w-full">
 
     <!-- Bill ID Column -->
     <ng-container matColumnDef="bill_id">
@@ -44,6 +45,7 @@
       </td>
     </tr>
   </table>
+  </app-table-region>
 
   <mat-paginator
     *ngIf="!errorMessage"
@@ -55,7 +57,3 @@
     (page)="pageChanged($event)"
   ></mat-paginator>
 </div>
-
-<ng-template #loadingTemplate>
-  <app-loading-state label="Loading bill items…" />
-</ng-template>

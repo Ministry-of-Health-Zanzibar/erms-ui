@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
@@ -13,7 +14,7 @@ export class WorkStationService {
   constructor(private http: HttpClient) {}
 
   public getAllWorkStation(): Observable<any> {
-    return this.http.get<any>(this.href);
+    return this.http.get<any>(this.href, { context: tableDataContext() });
   }
 
   public getWorkStationById(id: any): Observable<any> {

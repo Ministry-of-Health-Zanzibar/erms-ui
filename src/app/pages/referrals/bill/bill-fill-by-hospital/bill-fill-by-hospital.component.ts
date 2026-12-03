@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { Component, ViewChild } from '@angular/core';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -18,12 +19,13 @@ import {MatDividerModule} from '@angular/material/divider';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { AddbillComponent } from '../../../system-config/bill/addbill/addbill.component';
-import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent, TableToolbarComponent } from '@shared/ui';
+import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent, TableToolbarComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-bill-fill-by-hospital',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -37,7 +39,6 @@ import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, Sectio
     MatDividerModule,
     MatCardModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     StatusBadgeComponent,
@@ -47,6 +48,8 @@ import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, Sectio
   styleUrls: ['./bill-fill-by-hospital.component.scss'],
 })
 export class BillFillByHospitalComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly onDestroy = new Subject<void>();
 
   loading: boolean = false;
@@ -93,7 +96,7 @@ loadBillsByHospital() {
 
   this.billService
     .getAllBillFilesByHospital()
-    .pipe(takeUntil(this.onDestroy))
+    .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
     .subscribe(
       (response: any) => {
         this.loading = false;
@@ -102,7 +105,7 @@ loadBillsByHospital() {
 
         const hospitals = response.data.hospitals || [];
 
-        this.dataSource = new MatTableDataSource(hospitals);
+        this.dataSource.data = hospitals;
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
 

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { FeedbackService } from '@shared/services/feedback.service';
@@ -12,7 +12,7 @@ import { ViewReferralsComponent } from './view-referrals.component';
 describe('ViewReferralsComponent', () => {
   let component: ViewReferralsComponent;
   let fixture: ComponentFixture<ViewReferralsComponent>;
-  let router: jasmine.SpyObj<Router>;
+  let router: Router;
   const record = {
     status: 'Confirmed', case_status: null, case_status_label: 'Case link needs review', case_link_resolved: false,
     record_type: 'referral', patient: { name: 'Test patient' }, referrals: [{ referral_id: 8 }],
@@ -20,21 +20,22 @@ describe('ViewReferralsComponent', () => {
   };
 
   beforeEach(async () => {
-    router = jasmine.createSpyObj('Router', ['navigate']);
     await TestBed.configureTestingModule({
       imports: [ViewReferralsComponent],
       providers: [
         provideNoopAnimations(),
-        { provide: PermissionService, useValue: { parmissionMatched: () => true } },
+        provideRouter([]),
+        { provide: PermissionService, useValue: { parmissionMatched: () => true, hasAnyStoredRole: () => false } },
         { provide: ReferralService, useValue: { getAllRefferal: () => of({ data: [record], meta: { total: 1 } }) } },
         { provide: FeedbackService, useValue: { fire: jasmine.createSpy('fire') } },
         { provide: LetterDocumentsService, useValue: {} },
-        { provide: Router, useValue: router },
         { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } },
       ],
     })
     .compileComponents();
 
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(ViewReferralsComponent);
     component = fixture.componentInstance;
     spyOn(component, 'getUserRole').and.returnValue('ROLE DG');
@@ -43,13 +44,23 @@ describe('ViewReferralsComponent', () => {
 
   afterEach(() => fixture.destroy());
 
-  it('shows the referral status normally and the link warning in its own column', () => {
-    const status = fixture.nativeElement.querySelector('td.mat-column-status');
-    const warning = fixture.nativeElement.querySelector('td.mat-column-record_check');
-    expect(status.textContent.trim()).toBe('Confirmed');
-    expect(status.textContent).not.toContain('needs review');
-    expect(warning.textContent).toContain('Case link needs review');
-    expect(warning.querySelector('.ui-status-badge').getAttribute('data-tone')).toBe('warning');
+  it('links DG users from Referrals to Confirmed referrals', () => {
+    expect(fixture.nativeElement.querySelector('a[href$="/confirm0000111101"]')).toBeNull();
+
+    const roles = spyOn(TestBed.inject(PermissionService), 'hasAnyStoredRole').and.returnValue(true);
+    fixture.detectChanges();
+
+    expect(roles).toHaveBeenCalledWith(['ROLE DIRECTOR GENERAL']);
+    const link = fixture.nativeElement.querySelector('a[href$="/confirm0000111101"]');
+    expect(link?.textContent.trim()).toBe('Confirmed referrals');
+  });
+
+  it('shows the referral status without a Record check column', () => {
+    const table: HTMLTableElement = fixture.nativeElement.querySelector('table');
+    const status = table.querySelector('td.mat-column-status')!;
+    expect(status.textContent?.trim()).toBe('Confirmed');
+    expect(table.querySelector('.mat-column-record_check')).toBeNull();
+    expect(table.textContent).not.toContain('Case link needs review');
   });
 
   it('does not substitute the confirmed case status for referral outcome statuses', () => {
@@ -58,19 +69,9 @@ describe('ViewReferralsComponent', () => {
     }
   });
 
-  it('does not warn on linked referrals or older responses with no warning', () => {
-    expect(component.recordWarning({ ...record, case_link_resolved: true, case_status_label: 'Confirmed' })).toBeNull();
-    expect(component.recordWarning({ status: 'Closed' })).toBeNull();
+  it('uses the referral status from older responses', () => {
     expect(component.displayStatus({ status: 'Confirmed', case_status_label: 'Confirmed by DG' })).toBe('Confirmed');
-  });
-
-  it('keeps legacy warning responses separate without requiring new API fields', () => {
-    expect(component.recordWarning({ status: 'Confirmed', case_status_label: 'Case link needs review' })?.label).toBe('Case link needs review');
     expect(component.displayStatus({ ...record, status: undefined })).toBe('N/A');
-  });
-
-  it('distinguishes an unrecognised case status from a missing case link', () => {
-    expect(component.recordWarning({ ...record, case_link_resolved: true })?.label).toBe('Case status needs review');
     expect(component.displayStatus({ ...record, case_link_resolved: true })).toBe('Confirmed');
   });
 

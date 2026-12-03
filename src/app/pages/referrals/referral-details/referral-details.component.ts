@@ -1,3 +1,4 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { CommonModule } from '@angular/common';
 import { inject, Component, DestroyRef, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,13 +21,14 @@ import { ConversationModalComponent } from '../conversation-modal/conversation-m
 import { FlightInformationDialogComponent } from '../flight-information-dialog/flight-information-dialog.component';
 import { combineLatest } from 'rxjs';
 import { getApiErrorMessage } from '@shared/utils/api-error';
-import { FileViewerComponent } from '@shared/ui';
+import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
 import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../services/letters/letter-documents.service';
 
 @Component({
   selector: 'app-referral-details',
   standalone: true,
   imports: [
+    TableRegionComponent,
     CommonModule,
     MatButtonModule,
     MatDialogModule,
@@ -47,6 +49,8 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
 })
 
 export class ReferralDetailsComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   private readonly documents = inject(LetterDocumentsService);
   public displayRoleForm!: FormGroup;
@@ -96,6 +100,7 @@ export class ReferralDetailsComponent {
     if (!this.referralID) return;
 
     this.referralsService.getReferralById(this.referralID, this.referralType).pipe(
+      this.tableLoad.latest(),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(
       (response) => {

@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { inject, Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -31,7 +32,6 @@ import { environment } from '../../../../../environments/environment.prod';
 import { AddbillComponent } from '../../../system-config/bill/addbill/addbill.component';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   TableToolbarComponent,
@@ -43,6 +43,7 @@ import {
   selector: 'app-bill-file-list',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -61,7 +62,6 @@ import {
     MatButton,
     EmrSegmentedModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent,
@@ -70,6 +70,8 @@ import {
   styleUrls: ['./bill-file-list.component.scss'],
 })
 export class BillFileListComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
    public documentUrl = environment.fileUrl;
 
@@ -106,12 +108,12 @@ export class BillFileListComponent {
     this.loading = true;
     this.billService
       .viewMonthBills()
-      .pipe(takeUntil(this.onDestroy))
+      .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
       .subscribe(
         (response: any) => {
           this.loading = false;
           if (response.data) {
-            this.dataSource = new MatTableDataSource(response.data);
+            this.dataSource.data = response.data;
             this.dataSource.paginator = this.paginator;
             this.dataSource.sort = this.sort;
           }

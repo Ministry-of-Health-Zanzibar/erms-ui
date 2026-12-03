@@ -1,4 +1,5 @@
-import { FormFieldDirective } from '@shared/ui';
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,7 +19,7 @@ import { BillItermService } from '../../../../services/Bills/bill-iterm.service'
 import { BillItermFormComponent } from '../bill-iterm-form/bill-iterm-form.component';
 import { VDividerComponent, EmrSegmentedModule } from '@elementar/components';
 import { Subject, takeUntil } from 'rxjs';
-import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
+import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
 
 interface BillItem {
   bill_item_id: number;
@@ -35,6 +36,7 @@ interface BillItem {
   selector: 'app-bill-iterm-details',
   standalone: true,
   imports: [
+    TableRegionComponent,
     FormFieldDirective,
     CommonModule,
     MatTableModule,
@@ -49,7 +51,6 @@ interface BillItem {
     VDividerComponent,
     EmrSegmentedModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent,
@@ -59,6 +60,12 @@ interface BillItem {
   providers: [DatePipe],
 })
 export class BillItermDetailsComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
+  refreshTable(): void {
+    if (this.bill_id) this.getBillItemsByBillId(this.bill_id);
+  }
+
   private readonly uiFeedback = inject(FeedbackService);
   private readonly onDestroy = new Subject<void>();
   public loading = false;
@@ -111,7 +118,7 @@ export class BillItermDetailsComponent implements OnInit, AfterViewInit, OnDestr
 
   private getBillItemsByBillId(billId: string) {
     this.loading = true;
-    this.billService.getbillItermByBillId(billId).pipe(takeUntil(this.onDestroy)).subscribe({
+    this.billService.getbillItermByBillId(billId).pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe({
       next: (response: any) => {
         this.loading = false;
         if (response?.data) {

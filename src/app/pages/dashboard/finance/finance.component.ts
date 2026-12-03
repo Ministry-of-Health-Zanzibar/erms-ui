@@ -1,5 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent } from '@shared/ui';
 
-import { ChangeDetectorRef, Component, ElementRef, inject, OnDestroy, OnInit, PLATFORM_ID, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, inject, NgZone, OnDestroy, OnInit, PLATFORM_ID, ViewChild } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { PermissionService } from '../../../services/authentication/permission.service';
@@ -176,14 +178,31 @@ const caseWorkflowOutsideLabelsPlugin = {
 import {
   ApexChart,
   ApexLegend,
-  ApexTitleSubtitle,
-  ApexNonAxisChartSeries,
-  ApexResponsive,
+  ApexTooltip,
 } from 'ng-apexcharts';
+
+type ReferralGender = 'male' | 'female';
+
+interface ReferralReportFilters {
+  group_by: 'destination' | 'gender' | 'month';
+  hospital_ids?: string;
+  gender?: ReferralGender;
+  dashboard_gender?: '1';
+  start_date?: string;
+  end_date?: string;
+}
+
+interface ReferralPie {
+  labels: string[];
+  series: number[];
+  colors: string[];
+  reportFilters: ReferralReportFilters[];
+}
 
 @Component({
   standalone: true,
   imports: [
+    TableRegionComponent,
     CommonModule,
     MatButtonModule,
     MatDividerModule,
@@ -197,6 +216,8 @@ import {
   styleUrls: ['./finance.component.scss'],
 })
 export class FinanceComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
   referral: any = {};
   dashboardData: any = {};
   workflowLoading = true;
@@ -208,6 +229,7 @@ export class FinanceComponent implements OnInit, OnDestroy {
   private readonly destroyed = new Subject<void>();
   private readonly caseRequestCancelled = new Subject<void>();
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly zone = inject(NgZone);
   readonly caseCards = [
     { key: 'total', label: 'Total cases', status: null, icon: 'folder_shared', style: 'metric-card--blue' },
     { key: 'under_review', label: 'Cases under review', status: 'under_review', icon: 'pending_actions', style: 'metric-card--amber' },
@@ -257,11 +279,15 @@ export class FinanceComponent implements OnInit, OnDestroy {
   // =========================
   openOthersDiagnoses(): void {
     this.showOthersModal = true;
+    this.othersData = [];
+    this.refreshOtherDiagnoses();
+  }
+
+  refreshOtherDiagnoses(): void {
     this.othersLoading = true;
     this.othersError = '';
-    this.othersData = [];
 
-    this.reportService.getOtherDiagnosesList().subscribe({
+    this.reportService.getOtherDiagnosesList().pipe(this.tableLoad.latest()).subscribe({
       next: (res: any) => {
         this.othersData = res?.data || [];
         this.othersLoading = false;
@@ -359,6 +385,16 @@ export class FinanceComponent implements OnInit, OnDestroy {
 
   private toCaseIsoDate(date: Date): string {
     return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+  }
+
+  private openReferralReport(filters: ReferralReportFilters): void {
+    if (!this.canViewCaseReports) return;
+
+    this.zone.run(() => this.router.navigate(['/pages/patient/top-diagnoses'], { queryParams: {
+      report_type: 'referrals_by_hospital', auto_generate: '1',
+      start_date: '1900-01-01', end_date: this.toCaseIsoDate(new Date()),
+      ...filters,
+    } }));
   }
 
   private renderCaseWorkflowChart(statuses: any[]): void {
@@ -514,7 +550,8 @@ export class FinanceComponent implements OnInit, OnDestroy {
     this.reportService.getMonthRefferalByGender().subscribe(
       (response) => {
         const chartData = response?.data || [];
-  
+        this.referralMonths = chartData.map((item: { month: string }) => item.month);
+
         const monthYearLabels = chartData.map((item: any) =>
           this.formatMonth(item.month)
         );
@@ -546,36 +583,61 @@ export class FinanceComponent implements OnInit, OnDestroy {
   // =========================
   // PIE CHARTS
   // =========================
-  pieColors: string[] = [
-    '#1E88E5',
-    '#43A047',
-    '#FB8C00',
-    '#E53935',
-    '#8E24AA',
-    '#3949AB',
-    '#00897B',
-    '#F4511E',
-  ];
+  readonly hospitalPie: ReferralPie = {
+    labels: [],
+    series: [],
+    colors: ['#1E88E5', '#43A047', '#FB8C00', '#E53935', '#8E24AA', '#3949AB', '#00897B', '#F4511E'],
+    reportFilters: [],
+  };
 
-  pieSeries: ApexNonAxisChartSeries = [];
-  pieLabels: string[] = [];
-  pieChart: ApexChart = { type: 'pie', height: 350, width: 600 };
-  pieTitle: ApexTitleSubtitle = { text: 'Referrals by Hospitals' };
-  pieLegend: ApexLegend = { position: 'right' };
+  readonly genderPie: ReferralPie = {
+    labels: [],
+    series: [],
+    colors: ['#008FFB', '#00E396'],
+    reportFilters: [],
+  };
 
-  pieResponsive: ApexResponsive[] = [
-    {
-      breakpoint: 480,
-      options: { chart: { width: '100%' }, legend: { position: 'bottom' } },
+  readonly hospitalPieChart = this.referralPieChart(this.hospitalPie);
+  readonly genderPieChart = this.referralPieChart(this.genderPie);
+  pieLegend: ApexLegend = { show: false };
+  pieTooltip: ApexTooltip = {
+    y: {
+      title: {
+        formatter: name => name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+      },
     },
-  ];
+  };
+
+  private referralPieChart(pie: ReferralPie): ApexChart {
+    return {
+      type: 'pie', height: 350, width: '100%',
+      events: {
+        dataPointSelection: (_event, _chart, point) => this.openPieReferralReport(pie, point.dataPointIndex),
+      },
+    };
+  }
+
+  openPieReferralReport(pie: ReferralPie, index: number): void {
+    const filters = pie.reportFilters[index];
+    if (filters) this.openReferralReport(filters);
+  }
 
   getReferralSummary(): void {
     this.reportService.getReportreferralByHospital().subscribe(
       (data) => {
         if (!data) return;
 
-        const hospitalMap: any = {
+        if (data.hospitals) {
+          this.hospitalPie.labels = data.hospitals.map(hospital => hospital.hospital_name);
+          this.hospitalPie.series = data.hospitals.map(hospital => hospital.referrals_count);
+          this.hospitalPie.reportFilters = data.hospitals.map(hospital => ({
+            group_by: 'destination', hospital_ids: String(hospital.hospital_id),
+          }));
+          return;
+        }
+
+        // Keep the chart available while an older API version is serving requests.
+        const hospitalMap = {
           totalReferralsByLumumba: 'Lumumba Regional Hospital',
           totalReferralsByMuhimbiliOrthopaedicInstitute: 'Muhimbili Orthopaedic Institute',
           totalReferralsByJakayaKikweteCardiacInstitute: 'Jakaya Kikwete Cardiac Institute',
@@ -585,8 +647,9 @@ export class FinanceComponent implements OnInit, OnDestroy {
           totalReferralsByMadrasInstituteOfOrthopaedicsAndTraumatology: 'MIOT',
         };
 
-        this.pieLabels = Object.values(hospitalMap);
-        this.pieSeries = Object.keys(hospitalMap).map((k) => data[k] || 0);
+        this.hospitalPie.labels = Object.values(hospitalMap);
+        this.hospitalPie.series = Object.keys(hospitalMap).map(key => Number(data[key]) || 0);
+        this.hospitalPie.reportFilters = [];
       },
       (error) => console.error(error),
     );
@@ -595,24 +658,16 @@ export class FinanceComponent implements OnInit, OnDestroy {
   // =========================
   // GENDER PIE
   // =========================
-  reasonSeries: ApexNonAxisChartSeries = [];
-  reasonLabels: string[] = [];
-  reasonChart: ApexChart = { type: 'pie', height: 350 };
-  reasonTitle: ApexTitleSubtitle = { text: 'Referrals by Gender' };
-  reasonLegend: ApexLegend = { position: 'right' };
-
-  reasonResponsive: ApexResponsive[] = [
-    {
-      breakpoint: 480,
-      options: { chart: { width: 300 }, legend: { position: 'bottom' } },
-    },
-  ];
+  private readonly referralGenders: readonly ReferralGender[] = ['male', 'female'];
 
   getReferralSummaryByReason(): void {
     this.reportService.getReportreferralreferralsByReason().subscribe(
       (data) => {
-        this.reasonLabels = ['Male', 'Female'];
-        this.reasonSeries = [data.Male || 0, data.Female || 0];
+        this.genderPie.labels = ['Male', 'Female'];
+        this.genderPie.series = [Number(data.Male) || 0, Number(data.Female) || 0];
+        this.genderPie.reportFilters = this.referralGenders.map(gender => ({
+          group_by: 'gender', gender, dashboard_gender: '1',
+        }));
       },
       (error) =>
         console.error('Error fetching referral summary by reason', error),
@@ -644,9 +699,63 @@ export class FinanceComponent implements OnInit, OnDestroy {
   // =========================
   // BAR CHART
   // =========================
+  private referralMonths: string[] = [];
+
+  private openMonthlyReferralReport(monthIndex: number, seriesIndex?: number): void {
+    const month = this.referralMonths[monthIndex];
+    const today = this.toCaseIsoDate(new Date());
+    if (!month || month > today.slice(0, 7)) return;
+
+    const gender = seriesIndex === undefined ? undefined : this.referralGenders[seriesIndex];
+    if (seriesIndex !== undefined && !gender) return;
+
+    const [year, monthNumber] = month.split('-').map(Number);
+    const lastDay = this.toCaseIsoDate(new Date(year, monthNumber, 0));
+    this.openReferralReport({
+      group_by: 'gender', dashboard_gender: '1', gender,
+      start_date: `${month}-01`, end_date: lastDay < today ? lastDay : today,
+    });
+  }
+
+  private enableMonthlyReportKeyboardActions(chart: { el: HTMLElement }): void {
+    if (!this.canViewCaseReports) return;
+    const todayMonth = this.toCaseIsoDate(new Date()).slice(0, 7);
+    const enable = (target: SVGElement, monthIndex: number, seriesIndex?: number) => {
+      const month = this.referralMonths[monthIndex];
+      if (!month || month > todayMonth) return;
+
+      const label = seriesIndex === undefined ? '' : `${this.barChartOptions.series[seriesIndex].name}, `;
+      target.setAttribute('tabindex', '0');
+      target.setAttribute('role', 'button');
+      target.setAttribute('aria-label', `Open referral report for ${label}${this.formatMonth(month)}`);
+      target.onkeydown = event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        this.openMonthlyReferralReport(monthIndex, seriesIndex);
+      };
+    };
+
+    chart.el.querySelectorAll<SVGElement>('.apexcharts-xaxis-label').forEach((label, index) => enable(label, index));
+    chart.el.querySelectorAll<SVGElement>('.apexcharts-bar-area[j]').forEach(bar => {
+      const month = Number(bar.getAttribute('j'));
+      const series = Number(bar.closest('.apexcharts-series')?.getAttribute('data:realIndex') ?? -1);
+      if (this.barChartOptions.series[series]?.data[month] > 0) enable(bar, month, series);
+    });
+  }
+
   barChartOptions: any = {
     series: [],
-    chart: { type: 'bar', stacked: true, height: 350 },
+    chart: {
+      type: 'bar', stacked: true, height: 350,
+      events: {
+        mounted: (chart: { el: HTMLElement }) => this.enableMonthlyReportKeyboardActions(chart),
+        updated: (chart: { el: HTMLElement }) => this.enableMonthlyReportKeyboardActions(chart),
+        xAxisLabelClick: (_event: unknown, _chart: unknown, point: { labelIndex: number }) =>
+          this.openMonthlyReferralReport(point.labelIndex),
+        dataPointSelection: (_event: unknown, _chart: unknown, point: { dataPointIndex: number; seriesIndex: number }) =>
+          this.openMonthlyReferralReport(point.dataPointIndex, point.seriesIndex),
+      },
+    },
     xaxis: { categories: [] },
   };
 }

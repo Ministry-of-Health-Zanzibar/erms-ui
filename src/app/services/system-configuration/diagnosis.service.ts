@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient, HttpEventType, HttpParams, HttpRequest } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable,tap} from 'rxjs';
@@ -33,7 +34,7 @@ export class DiagnosisService {
       }
     });
 
-    return this.http.get<any>(`${this.href}`, { params });
+    return this.http.get<any>(`${this.href}`, { context: tableDataContext(), params });
   }
 
   public addDiagnoses(diagnosis: any): Observable<any> {

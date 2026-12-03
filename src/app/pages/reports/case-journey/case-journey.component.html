@@ -15,10 +15,11 @@
     </form>
     <app-loading-state *ngIf="loadingOptions" label="Loading filters…" />
     <p *ngIf="optionsError" role="alert">{{ optionsError }} <button mat-button (click)="loadOptions()">Retry filters</button></p>
-    <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+    <p *ngIf="error && !canRefreshSummary" class="error" role="alert">{{ error }}</p>
   </app-section-card>
-  <app-loading-state *ngIf="loading" label="Preparing case report…" />
-  <ng-container *ngIf="report && !loading">
+  <app-table-region *ngIf="canRefreshSummary" [loading]="loading" [error]="error"
+    loadingLabel="Preparing case report…" refreshLabel="Refresh case summaries" (refreshed)="refreshSummary()">
+  <ng-container *ngIf="report">
     <div class="metrics"><div *ngFor="let metric of metrics"><span>{{ metric.label }}</span><strong>{{ report.summary[metric.key] | number }}</strong></div></div>
     <app-section-card title="Case summaries" [description]="report.period" icon="table_view">
       <p>Current approval status and latest hospital outcomes are shown separately. Counts above use visits in the selected period.</p>
@@ -36,9 +37,10 @@
     </app-section-card>
     <app-section-card title="How to read the report"><ul><li *ngFor="let note of report.notes">{{ note }}</li></ul></app-section-card>
   </ng-container>
-  <app-loading-state *ngIf="loadingJourney" label="Loading complete case journey…" />
-  <p *ngIf="journeyError" role="alert" class="error">{{ journeyError }}</p>
-  <app-section-card *ngIf="journey && !loadingJourney" title="Complete case journey" description="Earlier and later records are included for context. These do not increase the period visit counts." icon="route">
+  </app-table-region>
+  <app-table-region *ngIf="journey || loadingJourney || journeyError" [loading]="loadingJourney"
+    [error]="journeyError" loadingLabel="Loading complete case journey…" refreshLabel="Refresh case journey" (refreshed)="refreshJourney()">
+  <app-section-card *ngIf="journey" title="Complete case journey" description="Earlier and later records are included for context. These do not increase the period visit counts." icon="route">
     <div class="actions"><button mat-button (click)="closeJourney()">Close journey</button><button *ngFor="let format of formats" mat-stroked-button [disabled]="exporting" (click)="exportReport(format, true)">Export this journey {{ format.toUpperCase() }}</button></div>
     <p *ngIf="journey.rows[0] as selected"><strong>{{ selected['patient'] }}</strong> · Matibabu card: {{ text(selected['matibabu_card']) }} · {{ selected['status_label'] }}</p>
     <ng-container *ngFor="let section of journeySections">
@@ -62,6 +64,7 @@
     </ng-container>
     <app-empty-state *ngIf="!journey.rows.length" title="Case is no longer available" message="The record may have changed or no longer match your filters." />
   </app-section-card>
+  </app-table-region>
   <p *ngIf="exportError" role="alert" class="error">{{ exportError }}</p>
   <app-loading-state *ngIf="exporting" label="Preparing report export…" />
 </div>

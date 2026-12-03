@@ -1,0 +1,58 @@
+<section class="ui-form-dialog" aria-labelledby="change-confirmed-hospital-title">
+  <app-form-header
+    eyebrow="Director General workflow"
+    title="Change confirmed hospital"
+    titleId="change-confirmed-hospital-title"
+    icon="edit_location"
+    [closable]="true"
+    [closeDisabled]="saving"
+    (closed)="close()"
+  />
+
+  <form class="ui-form-dialog__form" [formGroup]="form" (ngSubmit)="save()">
+    <div class="ui-form-dialog__body">
+      <div class="horizontal-form">
+        <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Current hospital</mat-label>
+          <input matInput [value]="data.hospitalName" readonly />
+          <mat-icon matSuffix aria-hidden="true">local_hospital</mat-icon>
+        </mat-form-field>
+
+        @if (loading) {
+          <app-loading-state label="Loading hospitals…" />
+        } @else {
+          @if (errorMessage) {
+            <p role="alert" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
+              {{ errorMessage }}
+            </p>
+          }
+          <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic">
+            <mat-label>New hospital</mat-label>
+            <mat-select appSearchableSelect formControlName="hospitalId">
+              @for (hospital of hospitals; track hospital.hospital_id) {
+                <mat-option [value]="hospital.hospital_id">{{ hospital.hospital_name }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>Select the new hospital.</mat-error>
+          </mat-form-field>
+          <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Reason for changing the hospital</mat-label>
+            <textarea matInput formControlName="reason" rows="3" maxlength="2000"></textarea>
+            <mat-error>Enter a reason for the change.</mat-error>
+          </mat-form-field>
+        }
+      </div>
+    </div>
+
+    <mat-dialog-actions class="ui-form-dialog__actions" align="end">
+      <button mat-stroked-button type="button" [disabled]="saving" (click)="close()">
+        <mat-icon aria-hidden="true">close</mat-icon>
+        Cancel
+      </button>
+      <button mat-flat-button color="primary" type="submit" [disabled]="loading || saving || form.invalid">
+        <mat-icon aria-hidden="true">{{ saving ? 'hourglass_top' : 'save' }}</mat-icon>
+        {{ saving ? 'Saving…' : 'Change hospital' }}
+      </button>
+    </mat-dialog-actions>
+  </form>
+</section>

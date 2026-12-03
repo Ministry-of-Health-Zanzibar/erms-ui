@@ -2,142 +2,152 @@
   display: block;
   width: 100%;
   height: 100%;
-
-  --sidebar-bg: #ffffff;
-  --sidebar-border: #dbe3ee;
-  --sidebar-text: #334155;
-  --sidebar-text-strong: #0f172a;
-  --sidebar-muted: #64748b;
-  --sidebar-hover-bg: #eff6ff;
-  --sidebar-hover-text: #1d4ed8;
-  --sidebar-active-bg: #dbeafe;
-  --sidebar-active-text: #1e40af;
-  --sidebar-pressed-bg: #bfdbfe;
-  --sidebar-focus: #3b82f6;
-
-  .inner {
-    @apply h-full flex flex-col rounded-e-xl overflow-y-auto overflow-x-hidden;
-    width: var(--rms-shell-sidebar-width);
-    color: var(--sidebar-text);
-    background: var(--sidebar-bg);
-    border-inline-end: 1px solid var(--sidebar-border);
-  }
-
-  .header {
-    @apply flex-none flex items-center;
-    border-bottom: 1px solid var(--sidebar-border);
-  }
-
-  .body {
-    @apply grow relative overflow-y-auto overflow-x-hidden px-3;
-  }
-
-  .footer {
-    @apply flex-none;
-  }
 }
 
-:host-context(html.dark) {
-  --sidebar-bg: #0f172a;
-  --sidebar-border: #334155;
-  --sidebar-text: #cbd5e1;
-  --sidebar-text-strong: #f8fafc;
-  --sidebar-muted: #94a3b8;
-  --sidebar-hover-bg: #1e3a5f;
-  --sidebar-hover-text: #dbeafe;
-  --sidebar-active-bg: #1e40af;
-  --sidebar-active-text: #ffffff;
-  --sidebar-pressed-bg: #1d4ed8;
-  --sidebar-focus: #60a5fa;
-}
-
-
-.inner {
-  transition: width 0.3s ease;
+.sidebar-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   overflow: hidden;
-
-  .brand-title {
-    color: var(--sidebar-text-strong);
-    letter-spacing: 0.08em;
-  }
-
-  .sidebar-divider {
-    border-color: var(--sidebar-border);
-  }
-
-  .navigation {
-    --emr-navigation-item-height: 2.5rem;
-    --emr-navigation-item-padding: 0 0.75rem;
-    --emr-navigation-item-gap: 0.5rem;
-    --emr-navigation-item-icon-font-size: 1.25rem;
-    --emr-navigation-item-icon-width: 1.25rem;
-    --emr-navigation-heading-margin-bottom: 0.5rem;
-    --emr-navigation-heading-after-margin: 1.25rem;
-    --emr-navigation-nested-item-height: 2.25rem;
-    --emr-navigation-nested-item-padding: 0 0.75rem;
-    --emr-navigation-nested-item-margin: 0 0 0 2.5rem;
-    --emr-navigation-item-color: var(--sidebar-text);
-    --emr-navigation-item-icon-color: var(--sidebar-muted);
-    --emr-navigation-item-hover-bg: var(--sidebar-hover-bg);
-    --emr-navigation-item-hover-color: var(--sidebar-hover-text);
-    --emr-navigation-item-hover-icon-color: var(--sidebar-hover-text);
-    --emr-navigation-item-active-bg: var(--sidebar-active-bg);
-    --emr-navigation-item-active-color: var(--sidebar-active-text);
-    --emr-navigation-item-active-icon-color: var(--sidebar-active-text);
-    --emr-navigation-nested-item-color: var(--sidebar-text);
-    --emr-navigation-nested-item-hover-bg: var(--sidebar-hover-bg);
-    --emr-navigation-nested-item-hover-color: var(--sidebar-hover-text);
-    --emr-navigation-nested-item-active-bg: var(--sidebar-active-bg);
-    --emr-navigation-nested-item-active-color: var(--sidebar-active-text);
-    --emr-navigation-heading-color: var(--sidebar-text-strong);
-    --emr-navigation-divider-bg: var(--sidebar-border);
-    --emr-navigation-group-tree-lines-color: var(--sidebar-border);
-  }
-
-  .body a[emr-navigation-item],
-  .emr-navigation-group-toggle {
-    display: flex;
-    align-items: center;
-    padding: 0.375rem 0.75rem;
-    border-radius: 0.375rem;
-    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
-    cursor: pointer;
-
-    &:active {
-      background-color: var(--sidebar-pressed-bg);
-      color: var(--sidebar-active-text);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--sidebar-focus);
-      outline-offset: 2px;
-    }
-  }
-
-  .navigation mat-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    font-size: 1.25rem;
-  }
-
-  a[emr-navigation-item].is-active,
-  .emr-navigation-group-toggle.is-active {
-    font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--sidebar-focus);
-  }
-
-  .hidden {
-    display: none !important;
-  }
-  
+  border-inline-end: 1px solid var(--rms-border);
+  background: var(--rms-surface);
+  box-shadow: 2px 0 8px var(--rms-shadow);
 }
 
-@media (max-width: 1023px) {
-  :host .inner {
-    width: var(--rms-shell-sidebar-mobile-width);
-  }
+.header {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: center;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  background: linear-gradient(145deg, var(--rms-surface-muted), var(--rms-surface) 80%);
+}
 
-  :host .header {
-    height: 4rem;
+.logo {
+  width: min(70%, 9rem);
+  height: auto;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--rms-border);
+  border-radius: 0.65rem;
+  background: var(--rms-surface);
+}
+
+.brand-title {
+  color: var(--rms-text);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.sidebar-divider {
+  flex: 0 0 auto;
+  border-color: var(--rms-border);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 0.65rem 0.6rem 1rem;
+}
+
+.footer {
+  flex: 0 0 auto;
+  padding: 0.8rem;
+  border-top: 1px solid var(--rms-border);
+}
+
+.navigation {
+  --emr-navigation-items-gap: 0.15rem;
+  --emr-navigation-item-height: 2.45rem;
+  --emr-navigation-item-padding: 0 0.65rem;
+  --emr-navigation-item-gap: 0.55rem;
+  --emr-navigation-item-border-radius: var(--rms-button-radius);
+  --emr-navigation-item-font-size: 0.78rem;
+  --emr-navigation-item-font-weight: 650;
+  --emr-navigation-item-color: color-mix(in srgb, var(--rms-text) 75%, var(--rms-text-muted));
+  --emr-navigation-item-icon-width: 1.2rem;
+  --emr-navigation-item-icon-color: var(--rms-text-muted);
+  --emr-navigation-item-hover-bg: var(--rms-surface-muted);
+  --emr-navigation-item-hover-color: var(--rms-button-primary-outline);
+  --emr-navigation-item-hover-icon-color: var(--emr-navigation-item-hover-color);
+  --emr-navigation-item-active-bg: transparent;
+  --emr-navigation-item-active-color: var(--rms-button-primary-foreground);
+  --emr-navigation-item-active-icon-color: var(--emr-navigation-item-active-color);
+  --emr-navigation-nested-item-height: 2.2rem;
+  --emr-navigation-nested-item-padding: 0 0.65rem 0 1.45rem;
+  --emr-navigation-nested-item-margin: 0;
+  --emr-navigation-nested-item-color: var(--emr-navigation-item-color);
+  --emr-navigation-nested-item-hover-bg: var(--emr-navigation-item-hover-bg);
+  --emr-navigation-nested-item-hover-color: var(--emr-navigation-item-hover-color);
+  --emr-navigation-nested-item-active-bg: var(--emr-navigation-item-active-bg);
+  --emr-navigation-nested-item-active-color: var(--emr-navigation-item-active-color);
+  --emr-navigation-group-tree-lines-color: transparent;
+  --emr-navigation-heading-color: var(--rms-text-muted);
+  --emr-navigation-heading-font-size: 0.66rem;
+  --emr-navigation-heading-padding: 0 0.7rem;
+  --emr-navigation-heading-margin-bottom: 0.35rem;
+  --emr-navigation-heading-after-margin: 0.65rem;
+}
+
+.navigation-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navigation a[emr-navigation-item] {
+  display: block;
+  border-radius: var(--emr-navigation-item-border-radius);
+  text-decoration: none;
+}
+
+.navigation a[emr-navigation-item].is-active {
+  background: var(--rms-button-primary-gradient);
+
+  .navigation-text {
+    color: var(--emr-navigation-item-active-color);
+  }
+}
+
+.navigation emr-navigation-group-toggle {
+  --emr-navigation-item-active-bg: var(--emr-navigation-item-hover-bg);
+  --emr-navigation-item-active-color: var(--emr-navigation-item-hover-color);
+  --emr-navigation-item-active-icon-color: var(--emr-navigation-item-hover-icon-color);
+}
+
+.navigation emr-navigation-group-toggle.is-active {
+  box-shadow: inset 3px 0 0 var(--rms-button-primary-outline);
+}
+
+.navigation :is(a[emr-navigation-item], emr-navigation-group-toggle):focus-visible {
+  outline: 2px solid var(--rms-button-primary-outline);
+  outline-offset: 1px;
+}
+
+.navigation mat-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  font-size: 1.15rem;
+  line-height: 1.2rem;
+}
+
+.navigation emr-navigation-group-menu {
+  --emr-navigation-item-font-size: 0.74rem;
+  --emr-navigation-item-font-weight: 600;
+  --emr-navigation-item-icon-width: 1.05rem;
+}
+
+.navigation emr-navigation-group-menu mat-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  font-size: 1rem;
+  line-height: 1.05rem;
+}
+
+@media (pointer: coarse) {
+  .navigation {
+    --emr-navigation-item-height: 2.75rem;
+    --emr-navigation-nested-item-height: 2.75rem;
   }
 }

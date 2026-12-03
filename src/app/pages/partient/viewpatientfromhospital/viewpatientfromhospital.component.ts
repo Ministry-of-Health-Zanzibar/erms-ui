@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, ViewChild } from '@angular/core';
 import { environment } from '../../../../environments/environment.prod';
 import { Subject, Subscription, takeUntil } from 'rxjs';
@@ -29,13 +30,14 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { EmrSegmentedModule } from '@elementar/components';
 import { FeedbackService } from '@shared/services/feedback.service';
 import { PatienthistoryService } from '../../../services/partient/patienthistory.service';
-import { EmptyStateComponent, FilterSelectComponent, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent, TableToolbarComponent } from '@shared/ui';
+import { EmptyStateComponent, FilterSelectComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent, TableToolbarComponent } from '@shared/ui';
 import { PATIENT_HISTORY_STATUS_LABELS } from '@shared/utils/patient-history-status';
 
 @Component({
   selector: 'app-viewpatientfromhospital',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -50,7 +52,6 @@ import { PATIENT_HISTORY_STATUS_LABELS } from '@shared/utils/patient-history-sta
     FormsModule,
     EmrSegmentedModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     StatusBadgeComponent,
@@ -61,6 +62,8 @@ import { PATIENT_HISTORY_STATUS_LABELS } from '@shared/utils/patient-history-sta
   styleUrl: './viewpatientfromhospital.component.scss',
 })
 export class ViewpatientfromhospitalComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   public documentUrl = environment.fileUrl;
   private readonly onDestroy = new Subject<void>();
@@ -119,7 +122,6 @@ export class ViewpatientfromhospitalComponent {
   }
 
   renew() {
-    this.currentPage = 1;
     this.loadPatients();
   }
 
@@ -133,12 +135,12 @@ export class ViewpatientfromhospitalComponent {
       search: this.searchTerm,
       status: this.statusFilter,
     })
-      .pipe(takeUntil(this.onDestroy))
+      .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
       .subscribe(
         (response: any) => {
           this.loading = false;
           if (response.data) {
-            this.dataSource = new MatTableDataSource(response.data);
+            this.dataSource.data = response.data;
             this.dataSource.sort = this.sort;
             this.totalItems = response.meta?.total ?? response.data.length;
           } else {

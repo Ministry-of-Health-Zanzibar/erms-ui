@@ -19,9 +19,9 @@
     >
         <app-table-toolbar>
           <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-            <div class="size-9 rounded-full border bg-surface flex flex items-center justify-center" (click)="renew()" matTooltip="Refresh">
+            <button class="size-9 rounded-full border bg-surface flex flex items-center justify-center" (click)="renew()" matTooltip="Refresh" type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
               <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-            </div>
+            </button>
             <emr-v-divider></emr-v-divider>
             <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
               <mat-label>Search</mat-label>
@@ -37,6 +37,7 @@
         </div>
 
         <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+          <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading confirmed referrals…" (refreshed)="renew()">
           <table mat-table [dataSource]="dataSource" class="not-prose">
             <!-- Position Column -->
             <ng-container matColumnDef="id">
@@ -54,7 +55,9 @@
             <!-- Name Column -->
             <ng-container matColumnDef="hospital_name">
               <th mat-header-cell *matHeaderCellDef class="text-neutral-500 dark:text-neutral-400">Hospital name </th>
-              <td mat-cell *matCellDef="let element,"> {{element.hospital.hospital_name}} </td>
+              <td mat-cell *matCellDef="let element">
+                <div *ngFor="let hospital of element.hospitals">{{ hospital?.hospital_name || 'Unavailable' }}</div>
+              </td>
             </ng-container>
 
           
@@ -106,35 +109,33 @@
               </ng-container> -->
 
 
-          <!-- Weight Column -->
           <ng-container matColumnDef="action">
             <th mat-header-cell *matHeaderCellDef class="text-neutral-500 dark:text-neutral-400"> Action </th>
             <td mat-cell *matCellDef="let element">
+              <div class="flex flex-wrap items-center gap-2">
+                <ng-container *ngIf="canChangeConfirmedHospital && element.status === 'Confirmed' && element.has_followup === false">
+                  <ng-container *ngFor="let referral of element.referrals">
+                    <button
+                      *ngIf="referral.status === 'Confirmed'"
+                      mat-stroked-button
+                      type="button"
+                      [attr.aria-label]="'Change hospital for ' + (referral.hospital?.hospital_name || 'this referral')"
+                      (click)="changeConfirmedHospital(referral)"
+                    >
+                      <mat-icon>edit_location</mat-icon>
+                      Change hospital
+                    </button>
+                  </ng-container>
+                </ng-container>
 
-              <emr-segmented  theme="simple" class="-mx-2">
-                 <!-- View referral more data for confirmation hii aone DG tu -->
-                <!-- <emr-segmented-button *ngIf="!isStaff" value="visibilityData">
-                  <span class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="displayMoreData(element)" matTooltip="View">
-                    <mat-icon class="font-icon visibilityData">visibility</mat-icon>
-                  </span>
-                </emr-segmented-button> -->
-
-
-
-                <!--print value-->
-                <emr-segmented-button *ngIf="element.status === 'Confirmed'" value="visibilityData">
-                  <span class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="referralsLetterPopup(element)" matTooltip="Print">
-                    <mat-icon class="font-icon visibilityData">print</mat-icon>
-                  </span>
-                </emr-segmented-button>
-
-
-
-
-
-
-
-              </emr-segmented>
+                <emr-segmented *ngIf="element.status === 'Confirmed'" theme="simple">
+                  <emr-segmented-button value="visibilityData">
+                    <span class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="referralsLetterPopup(element)" matTooltip="Print">
+                      <mat-icon class="font-icon visibilityData">print</mat-icon>
+                    </span>
+                  </emr-segmented-button>
+                </emr-segmented>
+              </div>
             </td>
           </ng-container>
             <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
@@ -151,6 +152,7 @@
               </td>
             </tr>
           </table>
+          </app-table-region>
           <mat-paginator [length]="totalItems"
                          [pageSize]="pageSize"
                          [pageIndex]="currentPage - 1"
@@ -162,9 +164,4 @@
         </div>
     </app-section-card>
 
-    <app-loading-state
-      *ngIf="loading"
-      label="Loading confirmed referrals…"
-      [overlay]="true"
-    />
   </div>

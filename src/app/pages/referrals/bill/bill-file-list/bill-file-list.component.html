@@ -15,13 +15,13 @@
   >
     <app-table-toolbar>
       <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-        <div
+        <button
           class="size-9 rounded-full border bg-surface flex items-center justify-center"
           (click)="loadBills()"
           matTooltip="Refresh"
-        >
+         type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
           <mat-icon>refresh</mat-icon>
-        </div>
+        </button>
         <emr-v-divider></emr-v-divider>
         <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
           <mat-label>Search</mat-label>
@@ -48,6 +48,7 @@
     </app-table-toolbar>
 
     <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+      <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading bill files…" [error]="tableLoad.error" (refreshed)="loadBills()">
       <table mat-table [dataSource]="dataSource" class="not-prose">
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef>No.</th>
@@ -114,6 +115,7 @@
           </td>
         </tr>
       </table>
+      </app-table-region>
 
       <mat-paginator
         [pageSizeOptions]="[10, 20]"
@@ -122,9 +124,4 @@
     </div>
   </app-section-card>
 
-  <app-loading-state
-    *ngIf="loading"
-    label="Loading bill files…"
-    [overlay]="true"
-  />
 </div>

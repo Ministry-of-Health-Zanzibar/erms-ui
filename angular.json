@@ -38,6 +38,11 @@
               "src/favicon.ico",
               "src/assets",
               {
+                "glob": "**/*",
+                "input": "node_modules/ngx-extended-pdf-viewer/assets",
+                "output": "assets/pdf-viewer"
+              },
+              {
                 "glob": "**/_examples/**",
                 "input": "src/app/pages",
                 "output": "_docs"
@@ -131,7 +136,12 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              {
+                "glob": "**/*",
+                "input": "node_modules/ngx-extended-pdf-viewer/assets",
+                "output": "assets/pdf-viewer"
+              }
             ],
             "styles": [
               "src/styles.scss"

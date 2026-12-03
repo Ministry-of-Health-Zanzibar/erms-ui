@@ -46,7 +46,7 @@ describe('LetterDocumentsService', () => {
     expect(viewer.setFile).not.toHaveBeenCalled();
     expect(request.request.headers.get('X-Skip-Cache')).toBe('true');
     request.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
-    expect(viewer.setFile).toHaveBeenCalledOnceWith('blob:test-letter#zoom=100');
+    expect(viewer.setFile).toHaveBeenCalledOnceWith('blob:test-letter');
     const config = dialog.open.calls.mostRecent().args[1];
     const data = config?.data as { title: string; printTrackingUrl: string };
     expect(data.title).toBe('Referral letter · Test Patient');
@@ -67,6 +67,17 @@ describe('LetterDocumentsService', () => {
       new Blob([JSON.stringify({ message: 'Transfer needs a verified case link.' })], { type: 'application/json' }),
       { status: 422, statusText: 'Unprocessable Entity' },
     );
+  });
+
+  it('tracks the exact referral letter version shown in the viewer', () => {
+    service.openReferralLetter(8, 'sw').subscribe();
+    const data = dialog.open.calls.mostRecent().args[1]?.data as FileViewerData;
+    http.expectOne(`${environment.baseUrl}letter-documents/referrals/8/pdf?language=sw`).flush(
+      new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
+      { headers: { 'X-Referral-Letter-Version': '12:4' } },
+    );
+
+    expect(data.printTrackingBody).toEqual({ language: 'sw', referral_letter_version: '12:4' });
   });
 
   it('cancels a pending PDF when the viewer is closed', () => {
@@ -119,7 +130,7 @@ describe('LetterDocumentsService', () => {
     expect(data.printTrackingUrl).toBe(`${environment.baseUrl}letter-documents/follow-ups/12/print`);
 
     request.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
-    expect(viewer.setFile).toHaveBeenCalledOnceWith('blob:test-letter#zoom=100');
+    expect(viewer.setFile).toHaveBeenCalledOnceWith('blob:test-letter');
   });
 
   it('can hide printing when an uploaded file is view-only', () => {

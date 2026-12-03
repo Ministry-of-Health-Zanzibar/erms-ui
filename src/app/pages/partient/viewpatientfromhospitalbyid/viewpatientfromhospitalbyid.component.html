@@ -1,3 +1,4 @@
+<app-table-region *ngIf="!medicalHistory && (tableLoad.loading || tableLoad.error)" [loading]="tableLoad.loading" loadingLabel="Loading patient history…" [error]="tableLoad.error" (refreshed)="refreshTable()" />
 <div *ngIf="medicalHistory" class="medical-history-page hospital-history-page">
   <header class="history-hero">
     <div class="hero-copy">
@@ -312,7 +313,8 @@
       </div>
 
       <div class="table-shell">
-        <table class="record-table">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading patient history…" refreshLabel="Refresh patient history" [error]="tableLoad.error" (refreshed)="refreshTable()">
+          <table class="record-table">
           <thead>
             <tr>
               <th scope="col">Code</th>
@@ -332,6 +334,7 @@
             </tr>
           </tbody>
         </table>
+        </app-table-region>
       </div>
     </section>
 
@@ -360,7 +363,8 @@
       </div>
 
       <div class="table-shell">
-        <table class="record-table">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading patient history…" (refreshed)="refreshTable()">
+          <table class="record-table">
           <thead>
             <tr>
               <th scope="col">Code</th>
@@ -380,6 +384,7 @@
             </tr>
           </tbody>
         </table>
+        </app-table-region>
       </div>
     </section>
 

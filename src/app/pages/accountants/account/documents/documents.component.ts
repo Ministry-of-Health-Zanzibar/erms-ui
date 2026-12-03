@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { AdddocumentsComponent } from '../adddocuments/adddocuments.component';
 import { CommonModule } from '@angular/common';
 import { inject, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
@@ -20,12 +21,13 @@ import { Router } from '@angular/router';
 import { PermissionService } from '../../../../services/authentication/permission.service';
 import { DocumentsService } from '../../../../services/accountants/documents.service';
 import { MatSort } from '@angular/material/sort';
-import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
+import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-documents',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -44,7 +46,6 @@ import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, Sectio
     MatButton,
     EmrSegmentedModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent
@@ -53,6 +54,8 @@ import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, Sectio
   styleUrl: './documents.component.scss'
 })
 export class DocumentsComponent implements OnInit,OnDestroy{
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
 
 private readonly onDestroy = new Subject<void>()
@@ -87,11 +90,11 @@ private readonly onDestroy = new Subject<void>()
 
   getDocument() {
     this.loading = true;
-    this.docuService.getAllDocument().pipe(takeUntil(this.onDestroy)).subscribe((response: any) => {
+    this.docuService.getAllDocument().pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any) => {
       this.loading = false;
       if (response.data) {
        // console.log("hapaaa", response.data);
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
       } else {

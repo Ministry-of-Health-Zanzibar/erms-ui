@@ -75,9 +75,9 @@
   <app-section-card title="Report results" description="Filter the returned accounting records or export them." icon="table_view">
   <app-table-toolbar>
     <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-      <div class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="renew()" matTooltip="Refresh">
+      <button class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="renew()" matTooltip="Refresh" type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
         <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-      </div>
+      </button>
       <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
         <mat-label>Search</mat-label>
         <input type="text" placeholder="Search..." matInput (keyup)="applyFilter($event)" #input>
@@ -86,6 +86,7 @@
   </app-table-toolbar>
 
   <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+    <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading accounting report…" [error]="tableLoad.error" (refreshed)="renew()">
     <table mat-table [dataSource]="dataSource" class="mat-elevation-z8">
       <!-- No Column -->
       <ng-container matColumnDef="no">
@@ -160,11 +161,11 @@
         <td class="mat-cell tablefoter" colspan="9"><app-empty-state title="No report data found" [message]="input.value ? 'No report rows match your search.' : 'Choose report criteria and generate the report.'" icon="manage_search" /></td>
       </tr>
     </table>
+    </app-table-region>
     <mat-paginator [pageSizeOptions]="[10, 20, 100]" showFirstLastButtons></mat-paginator>
   </div>
   </app-section-card>
 
-  <app-loading-state *ngIf="loading" label="Generating accounting report…" [overlay]="true" />
 
   
 </div>

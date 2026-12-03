@@ -1,11 +1,12 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import {
+  TableRegionComponent,
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
 } from '@shared/ui';
@@ -15,12 +16,12 @@ import { ReferralService } from '../../../services/Referral/referral.service';
   selector: 'app-individualreport',
   standalone: true,
   imports: [
+    TableRegionComponent,
     CommonModule,
     RouterLink,
     MatButtonModule,
     MatIcon,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
   ],
@@ -28,6 +29,8 @@ import { ReferralService } from '../../../services/Referral/referral.service';
   styleUrl: './individualreport.component.scss',
 })
 export class IndividualreportComponent implements OnInit {
+  readonly tableLoad = new TableLoad();
+
   referral: any;
   isLoading = true;
   isDownloading = false;
@@ -52,7 +55,7 @@ export class IndividualreportComponent implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.referralService.getReportById(id).subscribe({
+    this.referralService.getReportById(id).pipe(this.tableLoad.latest()).subscribe({
       next: (res: any) => {
         this.referral = res.data;
         this.isLoading = false;

@@ -1,3 +1,5 @@
+<app-table-region *ngIf="tableLoad.loading && !follow" [loading]="true" loadingLabel="Loading follow-up records…" />
+
 <div *ngIf="follow" class="mx-auto p-6">
   <app-page-header
     title="Patient follow-up records"
@@ -159,7 +161,8 @@
     icon="history"
   >
 
-      <!-- Table -->
+      <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading follow-up records…" refreshLabel="Refresh follow-up records" [error]="errorMessage" (refreshed)="getFeedbackById()">
+    <!-- Table -->
       <table
         *ngIf="hospitalLetters && hospitalLetters.length > 0; else nofollow"
         class="table-auto w-full border-collapse border border-gray-300 shadow-md rounded-lg overflow-hidden"
@@ -289,11 +292,14 @@
       <!-- Empty Message -->
       <ng-template #nofollow>
         <app-empty-state
+          *ngIf="!tableLoad.loading && !errorMessage"
           title="No follow-up records"
           message="Follow-up records for this referral will appear here."
           icon="event_busy"
         />
       </ng-template>
+
+    </app-table-region>
   </app-section-card>
 </div>
 
@@ -303,13 +309,9 @@
     [message]="errorMessage || 'No follow-up record was found for this referral.'"
     icon="event_busy"
   />
+  <button mat-stroked-button type="button" (click)="getFeedbackById()">Retry</button>
 </div>
 
-<app-loading-state
-  *ngIf="loading"
-  label="Loading follow-up records…"
-  [overlay]="true"
-/>
 
 <app-flight-information-dialog
   [visible]="showFlightInformation"

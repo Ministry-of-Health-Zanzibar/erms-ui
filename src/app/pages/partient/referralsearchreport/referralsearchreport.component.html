@@ -80,9 +80,9 @@
   <app-section-card title="Report results" description="Filter the returned referrals or export them as PDF." icon="table_view">
   <app-table-toolbar>
     <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-      <div class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="renew()" matTooltip="Refresh">
+      <button class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="renew()" matTooltip="Refresh" type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
         <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-      </div>
+      </button>
       <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
         <mat-label>Search</mat-label>
         <input type="text" placeholder="Search..." matInput (keyup)="applyFilter($event)" #input>
@@ -91,6 +91,7 @@
   </app-table-toolbar>
 
   <app-report-table [dataSource]="dataSource">
+   <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading referral records…" (refreshed)="renew()">
    <table mat-table [dataSource]="dataSource" class="ui-report-table__data">
 
   <!-- No -->
@@ -212,11 +213,11 @@
   </tr>
 
    </table>
+   </app-table-region>
     <mat-paginator [pageSizeOptions]="[10, 20, 100]" showFirstLastButtons></mat-paginator>
   </app-report-table>
   </app-section-card>
 
-  <app-loading-state *ngIf="loading" label="Searching referral records…" [overlay]="true" />
 
 
 </div>

@@ -3,13 +3,13 @@
   <app-section-card title="User records" description="Search and maintain user profiles and account status." icon="manage_accounts">
       <app-table-toolbar>
         <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-          <div
+          <button
             class="size-9 rounded-full border bg-surface flex flex items-center justify-center"
             (click)="renew()"
             matTooltip="Refresh"
-          >
+           type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
             <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-          </div>
+          </button>
           <emr-v-divider></emr-v-divider>
           <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
             <mat-label>Search</mat-label>
@@ -39,6 +39,7 @@
       </div>
 
       <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading users…" (refreshed)="renew()">
         <table mat-table [dataSource]="dataSource" class="not-prose">
           <!-- Position Column -->
           <ng-container matColumnDef="id">
@@ -274,6 +275,7 @@
             </td>
           </tr>
         </table>
+        </app-table-region>
         <mat-paginator
           [length]="totalItems"
           [pageSize]="pageSize"

@@ -1,7 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { NgApexchartsModule } from 'ng-apexcharts';
+import { ApexChart, NgApexchartsModule } from 'ng-apexcharts';
 import { of } from 'rxjs';
 import { StatisticalService } from '../../../services/report/statistical.service';
 import { GraphreportService } from '../../../services/accountants/graphreport.service';
@@ -12,6 +12,7 @@ describe('FinanceComponent', () => {
   let component: FinanceComponent;
   let fixture: ComponentFixture<FinanceComponent>;
   let dashboard: jasmine.SpyObj<StatisticalService>;
+  let reports: jasmine.SpyObj<GraphreportService>;
   let router: jasmine.SpyObj<Router>;
   let permission: jasmine.SpyObj<PermissionService>;
 
@@ -33,6 +34,9 @@ describe('FinanceComponent', () => {
   beforeEach(async () => {
     dashboard = jasmine.createSpyObj('StatisticalService', ['getCaseStatusTracking']);
     dashboard.getCaseStatusTracking.and.returnValue(of(summary()));
+    reports = jasmine.createSpyObj('GraphreportService', [
+      'getReportreferralByHospital', 'getReportreferralreferralsByReason', 'getMonthRefferalByGender',
+    ]);
     router = jasmine.createSpyObj('Router', ['navigate']);
     permission = jasmine.createSpyObj('PermissionService', ['parmissionMatched']);
     permission.parmissionMatched.and.returnValue(true);
@@ -40,7 +44,7 @@ describe('FinanceComponent', () => {
       imports: [FinanceComponent],
       providers: [
         { provide: StatisticalService, useValue: dashboard },
-        { provide: GraphreportService, useValue: {} },
+        { provide: GraphreportService, useValue: reports },
         { provide: Router, useValue: router },
         { provide: PermissionService, useValue: permission },
       ],
@@ -55,6 +59,141 @@ describe('FinanceComponent', () => {
   });
 
   afterEach(() => fixture.destroy());
+
+  async function expectPieToFit(card: HTMLElement, data: FinanceComponent['hospitalPie'], chartOptions: ApexChart, labelsWrap = false): Promise<void> {
+    const legend = card.querySelector('.referral-pie-legend')!;
+    const chart = card.querySelector<HTMLElement>('.referral-pie-chart')!;
+    const labels = Array.from(legend.querySelectorAll('.referral-pie-label'));
+    expect(chartOptions.width).toBe('100%');
+
+    for (const width of [300, 480, 650]) {
+      card.style.width = `${width}px`;
+      const pie = new window.ApexCharts(chart, {
+        chart: { type: 'pie', width: chartOptions.width, height: chartOptions.height, animations: { enabled: false } },
+        series: data.series,
+        labels: data.labels,
+        legend: component.pieLegend,
+        colors: data.colors,
+      });
+      try {
+        await pie.render();
+        const cardBounds = card.getBoundingClientRect();
+        const legendBounds = legend.getBoundingClientRect();
+        const chartBounds = chart.getBoundingClientRect();
+        const svgBounds = chart.querySelector('.apexcharts-svg')!.getBoundingClientRect();
+        expect(svgBounds.width).toBeLessThanOrEqual(chartBounds.width + 1);
+        expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+        if (width < 650) {
+          expect(legendBounds.top).toBeGreaterThanOrEqual(chartBounds.bottom);
+        } else {
+          expect(legendBounds.left).toBeGreaterThanOrEqual(chartBounds.right);
+        }
+        for (const label of labels) {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const lines = Array.from(range.getClientRects());
+          expect(lines.length).toBeGreaterThan(labelsWrap ? 1 : 0);
+          for (const line of lines) {
+            expect(line.left).toBeGreaterThanOrEqual(cardBounds.left);
+            expect(line.right).toBeLessThanOrEqual(cardBounds.right);
+            expect(line.bottom).toBeLessThanOrEqual(cardBounds.bottom);
+          }
+        }
+      } finally {
+        pie.destroy();
+      }
+    }
+  }
+
+  it('keeps full hospital names in the card at narrow and wide sizes', async () => {
+    const longName = 'Muhimbili National Hospital Center for Specialist Clinical Services and Rehabilitation';
+    const longWord = 'InternationalHospital'.repeat(8);
+    reports.getReportreferralByHospital.and.returnValue(of({
+      hospitals: [
+        { hospital_id: 1, hospital_name: longName, referrals_count: 3 },
+        { hospital_id: 2, hospital_name: longWord, referrals_count: 0 },
+      ],
+    }));
+
+    component.getReferralSummary();
+    fixture.detectChanges();
+
+    const card: HTMLElement = fixture.nativeElement.querySelector('[aria-labelledby="hospital-referrals-heading"]');
+    const labels = Array.from(card.querySelectorAll('.referral-pie-label'));
+    expect(labels.map(label => label.textContent?.trim())).toEqual([longName, longWord]);
+    expect(card.querySelectorAll('.referral-pie-count')[1].textContent?.trim()).toBe('0');
+    await expectPieToFit(card, component.hospitalPie, component.hospitalPieChart, true);
+
+    const buttons = card.querySelectorAll<HTMLButtonElement>('.referral-pie-legend-row');
+    buttons[1].click();
+    expect(router.navigate).toHaveBeenCalledWith(['/pages/patient/top-diagnoses'], { queryParams: jasmine.objectContaining({
+      report_type: 'referrals_by_hospital', auto_generate: '1', hospital_ids: '2', group_by: 'destination',
+    }) });
+    component.hospitalPieChart.events!.dataPointSelection!(null, null, { dataPointIndex: 0 });
+    expect(router.navigate.calls.mostRecent().args[1]?.queryParams?.['hospital_ids']).toBe('1');
+  });
+
+  it('fits the gender legend and opens the selected gender report', async () => {
+    reports.getReportreferralByHospital.and.returnValue(of({
+      hospitals: [{ hospital_id: 1, hospital_name: 'Test Hospital', referrals_count: 5 }],
+    }));
+    reports.getReportreferralreferralsByReason.and.returnValue(of({ Male: 12, Female: 0 }));
+    component.getReferralSummary();
+    component.getReferralSummaryByReason();
+    fixture.detectChanges();
+
+    const card: HTMLElement = fixture.nativeElement.querySelector('[aria-labelledby="gender-referrals-heading"]');
+    const labels = Array.from(card.querySelectorAll('.referral-pie-label'));
+    const counts = Array.from(card.querySelectorAll('.referral-pie-count'));
+    expect(labels.map(label => label.textContent?.trim())).toEqual(['Male', 'Female']);
+    expect(counts.map(count => count.textContent?.trim())).toEqual(['12', '0']);
+    await expectPieToFit(card, component.genderPie, component.genderPieChart);
+
+    card.querySelector<HTMLButtonElement>('button.referral-pie-legend-row')!.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/pages/patient/top-diagnoses'], { queryParams: jasmine.objectContaining({
+      report_type: 'referrals_by_hospital', auto_generate: '1', gender: 'male', group_by: 'gender', dashboard_gender: '1',
+    }) });
+    expect(component.genderPie.series).toEqual([12, 0]);
+    expect(component.hospitalPie.series).toEqual([5]);
+  });
+
+  it('opens a monthly report by month label or gender segment', async () => {
+    reports.getMonthRefferalByGender.and.returnValue(of({ data: [
+      { month: '2024-02', male_referrals: 0, female_referrals: 2 },
+      { month: '2024-03', male_referrals: 0, female_referrals: 0 },
+    ] }));
+    component.fetchReferralByMonth();
+    fixture.detectChanges();
+
+    const options = component.barChartOptions;
+    const host: HTMLElement = fixture.nativeElement.querySelector('.referral-monthly-chart');
+    host.style.display = 'block';
+    host.style.width = '480px';
+    const chart = new window.ApexCharts(host, {
+      chart: { ...options.chart, animations: { enabled: false } }, series: options.series, xaxis: options.xaxis,
+    });
+    try {
+      await chart.render();
+      const month = host.querySelector<SVGElement>('.apexcharts-xaxis-label[role="button"]')!;
+      expect(month.getAttribute('tabindex')).toBe('0');
+      month.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      expect(router.navigate.calls.mostRecent().args[1]?.queryParams).toEqual(jasmine.objectContaining({
+        report_type: 'referrals_by_hospital', auto_generate: '1', dashboard_gender: '1',
+        start_date: '2024-02-01', end_date: '2024-02-29', gender: undefined,
+      }));
+
+      const bar = host.querySelector<SVGElement>('.apexcharts-bar-area[role="button"]')!;
+      bar.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      expect(router.navigate.calls.mostRecent().args[1]?.queryParams).toEqual(jasmine.objectContaining({
+        start_date: '2024-02-01', end_date: '2024-02-29', gender: 'female',
+      }));
+
+      options.chart.events.xAxisLabelClick(null, null, { labelIndex: 1 });
+      expect(router.navigate.calls.mostRecent().args[1]?.queryParams?.['start_date']).toBe('2024-03-01');
+    } finally {
+      chart.destroy();
+    }
+  });
 
   it('uses all five exact workflow names and separate terminal outcomes', () => {
     const labels = Array.from(fixture.nativeElement.querySelectorAll('.stage-title-row strong')).map((element: any) => element.textContent.trim());

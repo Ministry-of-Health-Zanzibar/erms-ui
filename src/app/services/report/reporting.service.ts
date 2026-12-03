@@ -92,6 +92,7 @@ export interface ReportRequest {
   group_by?: string | null;
   detail_level?: string | null;
   gender?: string | null;
+  dashboard_gender?: boolean;
   age_from?: number | null;
   age_to?: number | null;
   age_group?: string | null;

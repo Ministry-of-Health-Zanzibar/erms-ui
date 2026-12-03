@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -29,7 +30,6 @@ import { BillComponent } from '../bill/bill.component';
 import { ReferralpaymentComponent } from '../referralpayment/referralpayment.component';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -40,6 +40,7 @@ import {
   selector: 'app-referralwithbills',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -59,7 +60,6 @@ import {
     RouterLink,
     EmrSegmentedModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     StatusBadgeComponent,
@@ -69,6 +69,8 @@ import {
   styleUrl: './referralwithbills.component.scss',
 })
 export class ReferralwithbillsComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
   private readonly onDestroy = new Subject<void>();
   loading: boolean = false;
 
@@ -110,7 +112,7 @@ export class ReferralwithbillsComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.referralService
       .getReferralwithBills()
-      .pipe(takeUntil(this.onDestroy))
+      .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
       .subscribe(
         (response: any) => {
           this.loading = false;
@@ -120,7 +122,7 @@ export class ReferralwithbillsComponent implements OnInit, OnDestroy {
                 item.status === 'Confirmed' &&
                 (item.bill_status === null || item.bill_status === 'Pending')
             );
-            this.dataSource = new MatTableDataSource(filtered);
+            this.dataSource.data = filtered;
             this.dataSource.paginator = this.paginator;
             this.dataSource.sort = this.sort;
           } else if (response.statusCode === 401) {
@@ -129,7 +131,9 @@ export class ReferralwithbillsComponent implements OnInit, OnDestroy {
         },
         (error) => {
           this.loading = false;
-          this.router.navigateByUrl('/');
+          if (error?.status === 401 || error?.status === 403) {
+        this.router.navigateByUrl('/');
+      }
         }
       );
   }

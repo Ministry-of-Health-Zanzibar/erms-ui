@@ -1,10 +1,10 @@
 <mat-card class="app-page-content p-6 mat-elevation-z2 mt-5">
   <h2 class="text-lg font-bold mb-4">Bill Item Details</h2>
 
-  <app-loading-state *ngIf="loading" label="Loading bill item…" />
 
   <!-- Static Table for Single Bill Item -->
-  <table *ngIf="!loading && billItem" class="w-full mat-elevation-z1">
+  <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading bill item…" refreshLabel="Refresh bill item" [error]="tableLoad.error" (refreshed)="loadBillItem(billId)">
+    <table *ngIf="billItem" class="w-full mat-elevation-z1">
     <tbody>
       <tr>
         <th>Description</th>
@@ -24,6 +24,7 @@
       </tr>
     </tbody>
   </table>
+  </app-table-region>
 
   <!-- No Data Message -->
   <div *ngIf="!loading && !billItem" class="text-center text-gray-500 mt-4">

@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { inject, Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -29,6 +30,7 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   selector: 'app-view-diagnosis',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -48,6 +50,8 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   styleUrl: './view-diagnosis.component.scss'
 })
 export class ViewDiagnosisComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
 
   private readonly onDestroy = new Subject<void>()
@@ -85,7 +89,6 @@ export class ViewDiagnosisComponent {
     this.onDestroy.complete()
   }
   renew(){
-    this.currentPage = 1;
     this.getDiagnosis();
   }
 
@@ -98,7 +101,7 @@ export class ViewDiagnosisComponent {
         per_page: this.pageSize,
         search: this.searchTerm,
       })
-      .pipe(takeUntil(this.onDestroy))
+      .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
       .subscribe(
         (response: any) => {
           this.loading = false;
@@ -106,7 +109,7 @@ export class ViewDiagnosisComponent {
           if(response.statusCode === 200){
             const extractedData = response.data?.data || response.data || (Array.isArray(response) ? response : []);
             
-            this.dataSource = new MatTableDataSource(extractedData);
+            this.dataSource.data = extractedData;
             this.dataSource.sort = this.sort;
             this.totalItems = response.meta?.total ?? response.data?.total ?? extractedData.length;
           }

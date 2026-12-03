@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpEventType, HttpRequest } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
@@ -20,7 +21,7 @@ export class MonthBillService {
   constructor(private http: HttpClient) {}
 
   public getAllMonthBill(): Observable<any> {
-    return this.http.get<any>(this.href);
+    return this.http.get<any>(this.href, { context: tableDataContext() });
   }
 
   public addMonthBill(months: any): Observable<any> {

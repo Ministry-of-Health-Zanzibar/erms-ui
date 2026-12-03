@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -16,11 +17,11 @@ export class BillService {
   constructor(private http: HttpClient) {}
 
   public getAllBill(): Observable<any> {
-    return this.http.get<any>(this.href);
+    return this.http.get<any>(this.href, { context: tableDataContext() });
   }
 
   public getBillById(id: any): Observable<any> {
-    return this.http.get<any>(`${this.href}/${id}`);
+    return this.http.get<any>(`${this.href}/${id}`, { context: tableDataContext() });
   }
   public getBillwithPayment(id: any): Observable<any> {
     return this.http.get<any>(`${this.bill_payment}/${id}`);

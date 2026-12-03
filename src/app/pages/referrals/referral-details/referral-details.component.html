@@ -1,3 +1,4 @@
+<app-table-region *ngIf="!referral && (tableLoad.loading || tableLoad.error)" [loading]="tableLoad.loading" loadingLabel="Loading referral details…" [error]="tableLoad.error" (refreshed)="getMoreData()" />
 <div *ngIf="referral" class="medical-history-page referral-history-page">
   <header class="history-hero">
     <div class="hero-copy">
@@ -348,7 +349,8 @@
       </div>
 
       <div class="table-shell">
-        <table class="record-table">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading referral details…" refreshLabel="Refresh referral details" [error]="tableLoad.error" (refreshed)="getMoreData()">
+          <table class="record-table">
           <thead>
             <tr>
               <th scope="col">#</th>
@@ -370,6 +372,7 @@
             </tr>
           </tbody>
         </table>
+        </app-table-region>
       </div>
     </section>
 
@@ -507,7 +510,8 @@
       </div>
 
       <div class="table-shell">
-        <table class="record-table">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading referral details…" (refreshed)="getMoreData()">
+          <table class="record-table">
           <thead>
             <tr>
               <th scope="col">#</th>
@@ -529,6 +533,7 @@
             </tr>
           </tbody>
         </table>
+        </app-table-region>
       </div>
     </section>
 

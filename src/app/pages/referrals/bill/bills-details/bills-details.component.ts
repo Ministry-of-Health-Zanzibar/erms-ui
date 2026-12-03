@@ -1,3 +1,5 @@
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent } from '@shared/ui';
 import { inject, Component, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
@@ -19,6 +21,7 @@ import { getApiErrorMessage } from '@shared/utils/api-error';
   selector: 'app-bills-details',
   standalone: true,
   imports: [
+    TableRegionComponent,
     CommonModule,
     MatCardModule,
     MatTableModule,
@@ -34,6 +37,12 @@ import { getApiErrorMessage } from '@shared/utils/api-error';
   providers: [DatePipe],
 })
 export class BillsDetailsComponent implements OnInit {
+  readonly tableLoad = new TableLoad();
+
+  refreshTable(): void {
+    if (this.billId) this.fetchBillDetails(this.billId);
+  }
+
   private readonly uiFeedback = inject(FeedbackService);
   public loading = false;
   public billId: string | null = null;
@@ -55,6 +64,7 @@ export class BillsDetailsComponent implements OnInit {
   fetchBillDetails(id: string) {
     this.loading = true;
     this.billService.getBillById(id).pipe(
+      this.tableLoad.latest(),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading = false)
     ).subscribe({

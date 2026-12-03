@@ -191,6 +191,86 @@
   min-height: 24rem;
 }
 
+.referral-pie-card {
+  container: referral-pie / inline-size;
+  min-width: 0;
+}
+
+.referral-pie-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+@container referral-pie (min-width: 34rem) {
+  .referral-pie-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+
+.referral-pie-chart {
+  display: block;
+  min-width: 0;
+}
+
+.referral-pie-legend {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.referral-pie-legend-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem;
+  color: var(--rms-text);
+  text-align: start;
+
+  &:enabled:hover {
+    background: var(--rms-surface-muted);
+  }
+
+}
+
+.referral-pie-swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.15rem;
+  border-radius: 50%;
+}
+
+.referral-pie-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.referral-pie-count {
+  color: var(--rms-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+:host ::ng-deep .referral-pie-chart .apexcharts-tooltip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+:host ::ng-deep .referral-pie-chart--links .apexcharts-pie-area,
+:host ::ng-deep .referral-monthly-chart [role='button'] {
+  cursor: pointer;
+}
+
+:host ::ng-deep .referral-monthly-chart [role='button']:focus-visible {
+  outline: 2px solid var(--rms-button-primary-outline);
+}
+
 .tracking-chart--sample {
   position: relative;
   align-self: center;

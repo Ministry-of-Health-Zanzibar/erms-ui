@@ -140,6 +140,7 @@
     </app-table-toolbar>
 
     <div class="hospital-table-shell">
+      <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading hospital bills…" [error]="tableLoad.error" refreshLabel="Refresh hospital bills" (refreshed)="loadBillsByHospital()">
       <table mat-table [dataSource]="dataSource" matSort class="hospital-records-table">
         <ng-container matColumnDef="hospital_id">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Hospital ID</th>
@@ -238,10 +239,10 @@
           <td></td>
         </tr>
       </table>
+      </app-table-region>
 
       <mat-paginator [pageSizeOptions]="[10, 20, 100]" showFirstLastButtons />
     </div>
   </app-section-card>
 
-  <app-loading-state *ngIf="loading" label="Loading hospital bills…" [overlay]="true" />
 </div>

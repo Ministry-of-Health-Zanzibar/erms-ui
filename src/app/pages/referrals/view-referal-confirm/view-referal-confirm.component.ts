@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -28,18 +29,19 @@ import { BillComponent } from '../bill/bill.component';
 import {
   EmptyStateComponent,
   LetterBrandingDialogComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   TableToolbarComponent,
 } from '@shared/ui';
 import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../services/letters/letter-documents.service';
+import { ChangeConfirmedHospitalData, ChangeConfirmedHospitalDialogComponent } from './change-confirmed-hospital-dialog.component';
 
 @Component({
   selector: 'app-view-referal-confirm',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -60,7 +62,6 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
         EmrSegmentedModule,
         EmptyStateComponent,
         LetterBrandingDialogComponent,
-        LoadingStateComponent,
         PageHeaderComponent,
         SectionCardComponent,
         StatusBadgeComponent,
@@ -70,6 +71,8 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
   styleUrl: './view-referal-confirm.component.scss'
 })
 export class ViewReferalConfirmComponent implements OnInit,OnDestroy{
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
 
 
@@ -114,7 +117,6 @@ export class ViewReferalConfirmComponent implements OnInit,OnDestroy{
         this.onDestroy.complete()
       }
       renew(){
-        this.currentPage = 1;
         this.getReferrals();
       }
 
@@ -127,14 +129,14 @@ export class ViewReferalConfirmComponent implements OnInit,OnDestroy{
     search: this.searchTerm,
     status: 'Confirmed',
   })
-    .pipe(takeUntil(this.onDestroy))
+    .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
     .subscribe(
       (response: any) => {
         this.loading = false;
         if (response.statusCode === 200) {
   
           const pending = response.data;
-          this.dataSource = new MatTableDataSource(pending);
+          this.dataSource.data = pending;
           this.dataSource.sort = this.sort;
           this.totalItems = response.meta?.total ?? pending.length;
         } else if (response.statusCode === 401) {
@@ -342,6 +344,32 @@ export class ViewReferalConfirmComponent implements OnInit,OnDestroy{
           'ROLE SUPER ADMIN',
           'ROLE SUPERADMIN',
         ].includes(this.getUserRole());
+      }
+
+      get canChangeConfirmedHospital(): boolean {
+        return this.permission.hasAnyStoredRole(['ROLE DIRECTOR GENERAL']);
+      }
+
+      changeConfirmedHospital(referral: {
+        referral_id: number;
+        hospital_id: number | null;
+        hospital?: { hospital_name: string };
+      }): void {
+        this.dialog.open<ChangeConfirmedHospitalDialogComponent, ChangeConfirmedHospitalData, string>(
+          ChangeConfirmedHospitalDialogComponent, {
+            width: '520px',
+            data: {
+              referralId: referral.referral_id,
+              hospitalId: referral.hospital_id === null ? null : Number(referral.hospital_id),
+              hospitalName: referral.hospital?.hospital_name ?? 'Unavailable',
+            },
+          },
+        ).afterClosed().pipe(takeUntil(this.onDestroy)).subscribe(message => {
+          if (message) {
+            this.uiFeedback.toast(message, 'success');
+            this.getReferrals();
+          }
+        });
       }
 
       openLetterBranding(): void {

@@ -16,7 +16,8 @@
     </mat-form-field> -->
     </div>
 
-    <table class="w-full table-auto border-collapse">
+    <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading bill file and bills…" refreshLabel="Refresh bill file and bills" [error]="tableLoad.error" (refreshed)="refreshTable()">
+      <table class="w-full table-auto border-collapse">
       <thead class="bg-gray-200 text-gray-700">
         <tr>
           <!-- <th class="border border-gray-300 p-3 text-center">Bill Title</th> -->
@@ -83,6 +84,7 @@
         </tr>
       </tbody>
     </table>
+    </app-table-region>
   </div>
 
   <!-- Bills List Table -->
@@ -99,7 +101,8 @@
       </mat-form-field>
     </div>
 
-    <table mat-table [dataSource]="billDataSource" matSort class="min-w-full">
+    <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading bill file and bills…" (refreshed)="refreshTable()">
+      <table mat-table [dataSource]="billDataSource" matSort class="min-w-full">
       <ng-container matColumnDef="bill_id">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>Bill ID</th>
         <td mat-cell *matCellDef="let bill">{{ bill.bill_id }}</td>
@@ -196,6 +199,7 @@
       <tr mat-header-row *matHeaderRowDef="displayedBillColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedBillColumns"></tr>
     </table>
+    </app-table-region>
 
     <mat-paginator
       #billPaginator

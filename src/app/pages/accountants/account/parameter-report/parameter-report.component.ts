@@ -1,5 +1,6 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -38,12 +39,13 @@ import { RangereportService } from '../../../../services/accountants/rangereport
 import { SourcesService } from '../../../../services/accountants/sources.service';
 import { SourceTypeService } from '../../../../services/accountants/source-type.service';
 import { CategoryService } from '../../../../services/accountants/category.service';
-import { EmptyStateComponent, FilterSelectComponent, FilterSelectOption, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent, TextInputComponent } from '@shared/ui';
+import { EmptyStateComponent, FilterSelectComponent, FilterSelectOption, PageHeaderComponent, SectionCardComponent, TableToolbarComponent, TextInputComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-parameter-report',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     FormFieldDirective,
     CommonModule,
@@ -61,7 +63,6 @@ import { EmptyStateComponent, FilterSelectComponent, FilterSelectOption, Loading
     EmrSegmentedModule,
     EmptyStateComponent,
     FilterSelectComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent,
@@ -71,6 +72,8 @@ import { EmptyStateComponent, FilterSelectComponent, FilterSelectOption, Loading
   styleUrl: './parameter-report.component.scss'
 })
 export class ParameterReportComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
 
   loading: boolean = false;
   private readonly onDestroy = new Subject<void>();
@@ -167,11 +170,13 @@ export class ParameterReportComponent implements OnInit, OnDestroy {
 
     if (this.reportForm.valid) {
       this.loading = true;
-      this.reportService.generateReport(this.reportForm.value).pipe(takeUntil(this.onDestroy)).subscribe(response => {
-        this.loading = false;
-        this.dataSource.data = response.data;
-        this.dataSource.paginator = this.paginator;
-        // console.log('Response Data:', response.data);
+      this.reportService.generateReport(this.reportForm.value).pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe({
+        next: response => {
+          this.loading = false;
+          this.dataSource.data = response.data;
+          this.dataSource.paginator = this.paginator;
+        },
+        error: () => this.loading = false,
       });
     }
   }

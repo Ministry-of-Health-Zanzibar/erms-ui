@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -35,7 +36,6 @@ import { DisplaycommentsComponent } from '../displaycomments/displaycomments.com
 import {
   EmptyStateComponent,
   LetterBrandingDialogComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -47,6 +47,7 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
   selector: 'app-view-referrals',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -54,6 +55,8 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
     MatTableModule,
     MatPaginatorModule,
     MatIcon,
+    MatAnchor,
+    RouterLink,
     VDividerComponent,
     MatTooltip,
     MatSlideToggleModule,
@@ -61,7 +64,6 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
     EmrSegmentedModule,
     EmptyStateComponent,
     LetterBrandingDialogComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     StatusBadgeComponent,
@@ -71,6 +73,8 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
   styleUrl: './view-referrals.component.scss',
 })
 export class ViewReferralsComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   private readonly documents = inject(LetterDocumentsService);
   private readonly onDestroy = new Subject<void>();
@@ -89,7 +93,6 @@ export class ViewReferralsComponent implements OnInit, OnDestroy {
     'board_comments',
     'diagnoses',
     'status',
-    'record_check',
     'letter_status',
     'action',
   ];
@@ -125,7 +128,6 @@ export class ViewReferralsComponent implements OnInit, OnDestroy {
     this.onDestroy.complete();
   }
   renew() {
-    this.currentPage = 1;
     this.getReferrals();
   }
 
@@ -201,7 +203,7 @@ export class ViewReferralsComponent implements OnInit, OnDestroy {
         per_page: this.pageSize,
         search: this.searchTerm,
       })
-      .pipe(takeUntil(this.onDestroy))
+      .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
       .subscribe(
         (response: any) => {
           this.loading = false;
@@ -239,7 +241,7 @@ export class ViewReferralsComponent implements OnInit, OnDestroy {
             };
           });
 
-          this.dataSource = new MatTableDataSource(dataToShow);
+          this.dataSource.data = dataToShow;
           this.totalItems = response.meta?.total ?? dataToShow.length;
         },
         (error) => {
@@ -281,26 +283,6 @@ export class ViewReferralsComponent implements OnInit, OnDestroy {
       return patientHistoryStatusLabel(record.case_status ?? record.history?.status ?? record.status);
     }
     return record.status || 'N/A';
-  }
-
-  recordWarning(record: any): { label: string; message: string } | null {
-    if (record.case_link_resolved === false || (
-      record.case_status_label === 'Case link needs review' && record.case_link_resolved !== true
-    )) {
-      return {
-        label: 'Case link needs review',
-        message: 'Ask an administrator to verify the linked medical history before making a case decision. The referral status shown is unchanged.',
-      };
-    }
-    // The older API fallback also uses the link warning for a linked case
-    // whose stored status has no recognised tracking label.
-    if (record.case_status_label === 'Case link needs review') {
-      return {
-        label: 'Case status needs review',
-        message: 'The case is linked, but its workflow status has no recognised tracking label. The referral status shown is unchanged.',
-      };
-    }
-    return null;
   }
 
   getDiagnoses(diagnoses: any[]): string {

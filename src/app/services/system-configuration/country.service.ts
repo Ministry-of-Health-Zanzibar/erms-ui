@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -15,6 +16,6 @@ export class CountryService {
 
   public getAllCountry(): Observable<any> {
     const href = `${this.baseUrl}countries`;
-    return this.http.get<any>(href);
+    return this.http.get<any>(href, { context: tableDataContext() });
   }
 }

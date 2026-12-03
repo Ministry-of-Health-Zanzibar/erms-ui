@@ -1,4 +1,5 @@
-import { FormFieldDirective } from '@shared/ui';
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, DestroyRef, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
@@ -52,6 +53,7 @@ interface Bill {
   selector: 'app-bill-file-by-id',
   standalone: true,
   imports: [
+    TableRegionComponent,
     FormFieldDirective,
     CommonModule,
     MatTableModule,
@@ -70,6 +72,12 @@ interface Bill {
   providers: [DatePipe],
 })
 export class BillFileByIdComponent implements OnInit, AfterViewInit {
+  readonly tableLoad = new TableLoad();
+
+  refreshTable(): void {
+    if (this.bill_id) this.getBillFileAndBills(this.bill_id);
+  }
+
   private readonly uiFeedback = inject(FeedbackService);
   public bills: BillFile[] = [];
   public loading = false;
@@ -145,7 +153,7 @@ export class BillFileByIdComponent implements OnInit, AfterViewInit {
 
   private getBillFileAndBills(billId: string) {
     this.loading = true;
-    this.billFileService.getbillFilesById(billId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.billFileService.getbillFilesById(billId).pipe(this.tableLoad.latest(), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response: any) => {
         this.loading = false;
         if (response?.data) {
@@ -171,7 +179,7 @@ export class BillFileByIdComponent implements OnInit, AfterViewInit {
 
   private loadBillsByBillFileId(bill_file_id: number) {
     this.loading = true;
-    this.billFileService.getbillsBybillFile(bill_file_id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.billFileService.getbillsBybillFile(bill_file_id).pipe(this.tableLoad.latest(), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res: any) => {
         this.loading = false;
         const responseData = res?.data;

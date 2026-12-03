@@ -36,6 +36,7 @@ import {
   EmptyStateComponent,
   FilterSelectComponent,
   LoadingStateComponent,
+  TableRegionComponent,
   PageHeaderComponent,
   SectionCardComponent,
 } from '@shared/ui';
@@ -63,6 +64,7 @@ interface DiagnosisOption {
     EmptyStateComponent,
     FilterSelectComponent,
     LoadingStateComponent,
+    TableRegionComponent,
     PageHeaderComponent,
     SectionCardComponent,
   ],
@@ -98,6 +100,7 @@ export class TopDiagnosesComponent implements OnInit, OnDestroy {
   groupBy = 'diagnosis';
   detailLevel = 'breakdown';
   gender: string | null = null;
+  private dashboardGender = false;
   ageGroup: string | null = null;
   ageFrom: number | null = null;
   ageTo: number | null = null;
@@ -160,6 +163,13 @@ export class TopDiagnosesComponent implements OnInit, OnDestroy {
             this.patientHistoryStatus = params.get('patient_history_status');
             this.sourceHospitalIds = (params.get('source_hospital_ids') || '').split(',').map(Number).filter(id => id > 0);
             this.includeArchived = params.get('include_archived') === '1';
+            if (this.isReferralReport) {
+              this.hospitalIds = (params.get('hospital_ids') || '').split(',').map(Number).filter(id => Number.isSafeInteger(id) && id > 0);
+              this.gender = params.get('gender');
+              const groupBy = params.get('group_by');
+              if (groupBy && this.selectedDefinition?.group_by?.some(option => option.value === groupBy)) this.groupBy = groupBy;
+              this.dashboardGender = params.get('dashboard_gender') === '1';
+            }
             if (params.get('auto_generate') === '1') this.generate();
           }
         },
@@ -212,6 +222,7 @@ export class TopDiagnosesComponent implements OnInit, OnDestroy {
 
   reportTypeChanged(value: unknown): void {
     this.selectedReportType = String(value || this.topDiagnosesKey);
+    this.dashboardGender = false;
     this.applyReportDefaults();
     this.report = null;
     this.error = '';
@@ -243,10 +254,18 @@ export class TopDiagnosesComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.loadReport(this.request(page));
+  }
+
+  refreshReport(): void {
+    if (this.generatedRequest && !this.loading && !this.exporting) {
+      this.loadReport(this.generatedRequest);
+    }
+  }
+
+  private loadReport(request: ReportRequest): void {
     this.error = '';
     this.loading = true;
-    this.report = null;
-    const request = this.request(page);
     this.reporting
       .generate(request)
       .pipe(
@@ -272,6 +291,7 @@ export class TopDiagnosesComponent implements OnInit, OnDestroy {
     this.groupBy = this.isTopDiagnoses ? 'diagnosis' : 'destination';
     this.detailLevel = 'breakdown';
     this.gender = null;
+    this.dashboardGender = false;
     this.ageGroup = null;
     this.ageFrom = null;
     this.ageTo = null;
@@ -424,6 +444,7 @@ export class TopDiagnosesComponent implements OnInit, OnDestroy {
       group_by: this.visibleFilter('group_by') || this.isTopDiagnoses ? this.groupBy : null,
       detail_level: this.visibleFilter('detail_level') ? this.detailLevel : 'details',
       gender: this.visibleFilter('gender') ? this.gender : null,
+      ...(this.isReferralReport && this.dashboardGender ? { dashboard_gender: true } : {}),
       age_from: this.visibleFilter('age') && !this.ageGroup ? this.ageFrom : null,
       age_to: this.visibleFilter('age') && !this.ageGroup ? this.ageTo : null,
       age_group: this.visibleFilter('age') ? this.ageGroup : null,

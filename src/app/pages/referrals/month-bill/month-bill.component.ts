@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { MonthBillService } from '../../../services/Referral/month-bill.service';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
@@ -25,7 +26,6 @@ import { AddReferralsComponent } from '../add-referrals/add-referrals.component'
 import { AddMonthbillComponent } from '../add-monthbill/add-monthbill.component';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   TableToolbarComponent,
@@ -35,6 +35,7 @@ import {
   selector: 'app-month-bill',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -54,7 +55,6 @@ import {
         RouterLink,
         EmrSegmentedModule,
         EmptyStateComponent,
-        LoadingStateComponent,
         PageHeaderComponent,
         SectionCardComponent,
         TableToolbarComponent
@@ -63,6 +63,8 @@ import {
   styleUrl: './month-bill.component.scss'
 })
 export class MonthBillComponent implements OnInit,OnDestroy{
+  readonly tableLoad = new TableLoad();
+
 
 
    private readonly onDestroy = new Subject<void>()
@@ -97,10 +99,10 @@ export class MonthBillComponent implements OnInit,OnDestroy{
 
        getMonthBill() {
     this.loading = true;
-    this.monthService.getAllMonthBill().pipe(takeUntil(this.onDestroy)).subscribe((response: any) => {
+    this.monthService.getAllMonthBill().pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any) => {
       this.loading = false;
       if (response.data) {
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
       } else {

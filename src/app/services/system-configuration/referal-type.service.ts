@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -18,7 +19,7 @@ private baseUrl: string = `${environment.baseUrl}`;
   constructor(private http: HttpClient) {}
 
   public getAllReferalType(): Observable<any> {
-    return this.http.get<any>(this.href);
+    return this.http.get<any>(this.href, { context: tableDataContext() });
   }
 
   public getReferalTypeById(id: any): Observable<any> {

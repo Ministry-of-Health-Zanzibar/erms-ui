@@ -1,0 +1,26 @@
+@if (refreshLabel) {
+  <div class="ui-table-region__toolbar">
+    <button mat-icon-button type="button" [disabled]="loading" [attr.aria-label]="refreshLabel"
+      [matTooltip]="refreshLabel" (click)="refreshed.emit()">
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+    </button>
+  </div>
+}
+
+@if (error && !loading) {
+  <div class="ui-table-region__error" role="alert">
+    <span>{{ error }}</span>
+    <button mat-stroked-button type="button" (click)="refreshed.emit()">Retry</button>
+  </div>
+}
+
+<div class="ui-table-region__viewport" [class.ui-table-region__viewport--loading]="loading">
+  <div class="ui-table-region__rows" [attr.aria-busy]="loading ? 'true' : null" [attr.inert]="loading ? '' : null">
+    <ng-content />
+  </div>
+  @if (loading) {
+    <div class="ui-table-region__overlay">
+      <app-loading-state [label]="loadingLabel" />
+    </div>
+  }
+</div>

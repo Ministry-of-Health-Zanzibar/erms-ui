@@ -1,4 +1,5 @@
-import { FormFieldDirective } from '@shared/ui';
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { Component, DestroyRef, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
@@ -27,7 +28,6 @@ import { environment } from '../../../../../environments/environment.prod';
 import { BillFileFormComponent } from '../bill-file-form/bill-file-form.component';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   TableToolbarComponent,
@@ -37,6 +37,7 @@ import {
   selector: 'app-viewbillbyhospital',
   standalone: true,
   imports: [
+    TableRegionComponent,
     FormFieldDirective,
      CommonModule,
     MatTableModule,
@@ -50,7 +51,6 @@ import {
     ReactiveFormsModule,
     MatMenuModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent,
@@ -60,6 +60,8 @@ import {
 })
 
 export class ViewbillbyhospitalComponent implements OnInit, AfterViewInit {
+  readonly tableLoad = new TableLoad();
+
   hospitalId!: number;
   hospitalData: any;
   totalBillAmount: number = 0;
@@ -106,7 +108,7 @@ isDollarCurrency = false;
 loadBillsByHospital(): void {
   this.loading = true;
 
-  this.billFileService.getBillsByHospitalId(this.hospitalId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+  this.billFileService.getBillsByHospitalId(this.hospitalId).pipe(this.tableLoad.latest(), takeUntilDestroyed(this.destroyRef)).subscribe({
     next: (response: any) => {
       this.dataSource.data = response.data || [];
 

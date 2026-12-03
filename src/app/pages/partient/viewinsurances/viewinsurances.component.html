@@ -3,9 +3,9 @@
   <app-section-card title="Patient records" description="Search patients, review their details, and maintain insurance coverage." icon="shield">
       <app-table-toolbar>
         <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-          <div class="size-9 rounded-full border bg-surface flex flex items-center justify-center" (click)="renew()" matTooltip="Refresh">
+          <button class="size-9 rounded-full border bg-surface flex flex items-center justify-center" (click)="renew()" matTooltip="Refresh" type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
             <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-          </div>
+          </button>
           <emr-v-divider></emr-v-divider>
           <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
             <mat-label>Search</mat-label>
@@ -22,6 +22,7 @@
       </div>
 
       <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading patient insurance records…" (refreshed)="renew()">
         <table mat-table [dataSource]="dataSource" class="not-prose">
           <!-- Position Column -->
           <ng-container matColumnDef="id">
@@ -111,6 +112,7 @@
             <td class="mat-cell tablefoter" colspan="8"><app-empty-state title="No patients found" [message]="input.value ? 'No patients match your search.' : 'Patient insurance records will appear here.'" icon="health_and_safety" /></td>
           </tr>
         </table>
+        </app-table-region>
         <mat-paginator [length]="totalItems"
                        [pageSize]="pageSize"
                        [pageIndex]="currentPage - 1"
@@ -122,6 +124,5 @@
       </div>
   </app-section-card>
 
-  <app-loading-state *ngIf="loading" label="Loading patient insurance records…" [overlay]="true" />
 
 </div>

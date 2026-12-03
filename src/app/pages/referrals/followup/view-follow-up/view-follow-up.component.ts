@@ -1,4 +1,5 @@
-import { FormFieldDirective } from '@shared/ui';
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -29,7 +30,6 @@ import { FlightInformationDialogComponent } from '../../flight-information-dialo
 import {
   EmptyStateComponent,
   FileViewerComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
 } from '@shared/ui';
@@ -38,6 +38,7 @@ import {
   selector: 'app-view-follow-up',
   standalone: true,
   imports: [
+    TableRegionComponent,
     FormFieldDirective,
     CommonModule,
     MatButtonModule,
@@ -50,7 +51,6 @@ import {
     MatTooltipModule,
     MatDialogModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     FlightInformationDialogComponent,
@@ -59,6 +59,8 @@ import {
   styleUrl: './view-follow-up.component.scss',
 })
 export class ViewFollowUpComponent implements OnInit {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   public displayRoleForm!: FormGroup;
   loading: boolean = false;
@@ -98,7 +100,7 @@ export class ViewFollowUpComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.followService.getFollowListById(this.followListId).subscribe(
+    this.followService.getFollowListById(this.followListId).pipe(this.tableLoad.latest()).subscribe(
       (response: any) => {
         this.loading = false;
 

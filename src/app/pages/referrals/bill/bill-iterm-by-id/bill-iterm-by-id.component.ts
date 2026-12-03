@@ -1,3 +1,4 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -5,16 +6,18 @@ import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { takeUntil, Subject } from 'rxjs';
 import { BillItermService } from '../../../../services/Bills/bill-iterm.service';
-import { LoadingStateComponent } from '@shared/ui';
+import { TableRegionComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-bill-iterm-by-id',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatTableModule, LoadingStateComponent],
+  imports: [TableRegionComponent, CommonModule, MatCardModule, MatTableModule],
   templateUrl: './bill-iterm-by-id.component.html',
   styleUrls: ['./bill-iterm-by-id.component.scss'],
 })  
 export class BillItermByIdComponent implements OnInit {
+  readonly tableLoad = new TableLoad();
+
   private readonly onDestroy = new Subject<void>();
 
   loading = false;
@@ -31,7 +34,7 @@ export class BillItermByIdComponent implements OnInit {
   loadBillItem(id: any) {
     this.loading = true;
     this.billService.getbillItermByID(id)
-      .pipe(takeUntil(this.onDestroy))
+      .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
       .subscribe({
         next: (res: any) => {
           this.loading = false;

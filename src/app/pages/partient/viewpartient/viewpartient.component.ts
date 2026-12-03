@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { inject, Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -31,7 +32,6 @@ import { DisplaymoredataComponent } from '../displaymoredata/displaymoredata.com
 import { Router } from '@angular/router';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   TableToolbarComponent,
@@ -41,6 +41,7 @@ import {
   selector: 'app-viewpartient',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -55,7 +56,6 @@ import {
     MatButton,
     EmrSegmentedModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent,
@@ -64,6 +64,8 @@ import {
   styleUrl: './viewpartient.component.scss',
 })
 export class ViewpartientComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   private readonly onDestroy = new Subject<void>();
   loading: boolean = false;
@@ -114,7 +116,6 @@ export class ViewpartientComponent {
     this.onDestroy.complete();
   }
   renew() {
-    this.currentPage = 1;
     this.userPetient();
   }
 
@@ -125,10 +126,10 @@ export class ViewpartientComponent {
       page: this.currentPage,
       per_page: this.pageSize,
       search: this.searchTerm,
-    }).pipe(takeUntil(this.onDestroy)).subscribe((response: any)=>{
+    }).pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any)=>{
       this.loading = false;
       if(response.data){
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.sort = this.sort;
         this.totalItems = response.meta?.total ?? response.data.length;
       }

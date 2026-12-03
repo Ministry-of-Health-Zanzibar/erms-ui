@@ -1,13 +1,16 @@
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { Component, Inject, PLATFORM_ID } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, Inject, NgZone, OnDestroy, PLATFORM_ID } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { catchError, finalize, firstValueFrom, of } from 'rxjs';
+import { NgxExtendedPdfViewerModule, NgxExtendedPdfViewerService, pdfDefaultOptions } from 'ngx-extended-pdf-viewer';
+import { catchError, EMPTY, finalize, of, Subscription } from 'rxjs';
+import { environment } from '../../../../environments/environment.prod';
 import { LoadingStateComponent } from '../loading-state/loading-state.component';
+
+const PDF_PREVIEW_TIMEOUT_MS = 30_000;
 
 export interface FileViewerData {
   url: string;
@@ -15,7 +18,6 @@ export interface FileViewerData {
   fileName?: string;
   title?: string;
   mimeType?: string;
-  shareUrl?: string;
   printTrackingUrl?: string;
   printTrackingBody?: Record<string, unknown>;
   showPrintAction?: boolean;
@@ -30,61 +32,77 @@ export interface FileViewerData {
     MatDialogModule,
     MatIconModule,
     MatTooltipModule,
+    NgxExtendedPdfViewerModule,
     LoadingStateComponent,
   ],
   templateUrl: './file-viewer.component.html',
   styleUrl: './file-viewer.component.scss',
 })
-export class FileViewerComponent {
+export class FileViewerComponent implements OnDestroy {
   fileUrl: string;
   readonly fileName: string;
   readonly title: string;
   readonly mimeType: string;
-  readonly shareUrl: string;
   readonly printTrackingUrl?: string;
   readonly printTrackingBody?: Record<string, unknown>;
   readonly showPrintAction: boolean;
-  safePreviewUrl: SafeResourceUrl;
+  readonly ignoredPdfKeys = ['Ctrl+O', 'Cmd+O', 'Ctrl+S', 'Cmd+S', 'Ctrl+P', 'Cmd+P'];
+  readonly pdfZoomLevels = ['page-fit', 'page-width', 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
   isLoading = false;
   isPreviewLoading = false;
+  previewError = false;
+  previewSource: string | Blob | null = null;
+  findbarVisible = false;
   isDownloading = false;
   isPrinting = false;
   printStarted = false;
   isMaximized = false;
   statusMessage = '';
+  private previewTimeout?: ReturnType<typeof setTimeout>;
+  private previewRequest?: Subscription;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) data: FileViewerData,
     private readonly dialogRef: MatDialogRef<FileViewerComponent>,
     private readonly http: HttpClient,
-    private readonly sanitizer: DomSanitizer,
+    private readonly pdfViewer: NgxExtendedPdfViewerService,
+    private readonly zone: NgZone,
+    @Inject(DOCUMENT) private readonly document: Document,
     @Inject(PLATFORM_ID) private readonly platformId: object,
   ) {
     this.fileUrl = data.url;
     this.fileName = this.resolveFileName(data.fileName, data.url);
     this.title = data.title?.trim() || this.fileName;
     this.mimeType = data.mimeType?.toLowerCase() || '';
-    this.shareUrl = data.shareUrl || data.url;
     this.printTrackingUrl = data.printTrackingUrl;
     this.printTrackingBody = data.printTrackingBody;
     this.showPrintAction = data.showPrintAction !== false;
-    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.fileUrl);
     this.isLoading = !!data.loading;
-    this.isPreviewLoading = this.isPdf;
+    if (isPlatformBrowser(this.platformId)) {
+      pdfDefaultOptions.assetsFolder = new URL('assets/pdf-viewer', document.baseURI).href;
+    }
+    this.startPreview();
   }
 
   setFile(url: string): void {
     this.fileUrl = url;
-    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
     this.isLoading = false;
-    this.isPreviewLoading = this.isPdf;
+    this.previewError = false;
+    this.findbarVisible = false;
+    this.startPreview();
   }
 
   previewLoaded(): void {
-    // Some browsers emit iframe load while Angular is still creating the
-    // element. Update the controls after that render has finished.
-    queueMicrotask(() => this.isPreviewLoading = false);
+    this.finishPreview(false);
+  }
+
+  previewFailed(): void {
+    this.finishPreview(true);
+  }
+
+  ngOnDestroy(): void {
+    this.stopPreviewLoad();
   }
 
   get isPdf(): boolean {
@@ -124,12 +142,6 @@ export class FileViewerComponent {
     return 'description';
   }
 
-  get nativeShareAvailable(): boolean {
-    return isPlatformBrowser(this.platformId)
-      && typeof navigator !== 'undefined'
-      && typeof navigator.share === 'function';
-  }
-
   close(): void {
     this.dialogRef.close({ printed: this.printStarted });
   }
@@ -148,6 +160,12 @@ export class FileViewerComponent {
 
   downloadFile(): void {
     if (this.isLoading || this.isDownloading || !isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    if (this.previewSource instanceof Blob) {
+      this.triggerDownload(this.previewSource);
+      this.statusMessage = 'Download started.';
       return;
     }
 
@@ -170,77 +188,11 @@ export class FileViewerComponent {
     });
   }
 
-  async shareFile(): Promise<void> {
-    if (this.isLoading || !isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    if (this.nativeShareAvailable) {
-      try {
-        const navigatorWithFileShare = navigator as Navigator & {
-          canShare?: (data?: ShareData) => boolean;
-        };
-
-        if (navigatorWithFileShare.canShare?.({ files: [new File([], this.fileName)] })) {
-          const file = await firstValueFrom(this.http.get(this.fileUrl, { responseType: 'blob' }));
-          const shareFile = new File([file], this.fileName, {
-            type: this.mimeType || 'application/octet-stream',
-          });
-
-          if (navigatorWithFileShare.canShare({ files: [shareFile] })) {
-            await navigator.share({
-              title: this.title,
-              text: 'Shared from ERMS: ' + this.fileName,
-              files: [shareFile],
-            });
-          } else {
-            await navigator.share({
-              title: this.title,
-              text: 'Shared from ERMS: ' + this.fileName,
-              url: this.shareUrl,
-            });
-          }
-        } else {
-          await navigator.share({
-            title: this.title,
-            text: 'Shared from ERMS: ' + this.fileName,
-            url: this.shareUrl,
-          });
-        }
-        this.statusMessage = 'Share sheet opened.';
-        return;
-      } catch (error: unknown) {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return;
-        }
-      }
-    }
-
-    await this.copyFileLink();
-  }
-
-  async copyFileLink(): Promise<void> {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    if (!navigator.clipboard?.writeText) {
-      this.statusMessage = 'Copy link is not available in this browser.';
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(this.shareUrl);
-      this.statusMessage = 'File link copied to clipboard.';
-    } catch {
-      this.statusMessage = 'Unable to copy the file link.';
-    }
-  }
-
   printFile(): void {
     if (!this.showPrintAction
       || this.isLoading
       || this.isPreviewLoading
+      || this.previewError
       || this.isPrinting
       || !isPlatformBrowser(this.platformId)) {
       return;
@@ -252,7 +204,11 @@ export class FileViewerComponent {
 
     const trackingRequest = this.printTrackingUrl
       ? this.http.post(this.printTrackingUrl, this.printTrackingBody || {}).pipe(
-          catchError(() => {
+          catchError((error: HttpErrorResponse) => {
+            if (error.status === 409 && this.printTrackingBody?.['referral_letter_version']) {
+              this.statusMessage = 'The referral letter has changed. Reopen it before printing.';
+              return EMPTY;
+            }
             auditFailed = true;
             return of(null);
           }),
@@ -266,16 +222,80 @@ export class FileViewerComponent {
       this.statusMessage = auditFailed
         ? 'Print dialog opened, but the print audit could not be saved.'
         : 'Print dialog opened.';
-      window.setTimeout(() => {
-        const frame = document.querySelector('.file-viewer__pdf') as HTMLIFrameElement | null;
-        frame?.contentWindow?.focus();
-        frame?.contentWindow?.print();
-      });
+      if (this.isPdf) {
+        this.pdfViewer.print();
+      }
     });
   }
 
   private get pathWithoutQuery(): string {
     return this.fileUrl.split(/[?#]/, 1)[0].toLowerCase();
+  }
+
+  private startPreview(): void {
+    this.stopPreviewLoad();
+    this.previewSource = null;
+    this.isPreviewLoading = !this.isLoading && this.isPdf;
+    if (!this.isPreviewLoading || !isPlatformBrowser(this.platformId)) return;
+
+    this.previewTimeout = this.zone.runOutsideAngular(() =>
+      setTimeout(() => this.previewFailed(), PDF_PREVIEW_TIMEOUT_MS),
+    );
+    const uploadEndpoint = this.getUploadPreviewEndpoint();
+    if (!uploadEndpoint) {
+      this.previewSource = this.fileUrl;
+      return;
+    }
+
+    this.previewRequest = this.http.get(uploadEndpoint, {
+      responseType: 'blob',
+      headers: { 'X-Skip-Cache': 'true' },
+    }).subscribe({
+      next: file => this.previewSource = file,
+      error: () => this.previewFailed(),
+    });
+  }
+
+  private getUploadPreviewEndpoint(): string | undefined {
+    const fileBase = new URL(environment.fileUrl, this.document.baseURI);
+    let url: URL;
+    try {
+      url = new URL(this.fileUrl, this.document.baseURI);
+    } catch {
+      return undefined;
+    }
+    const basePath = fileBase.pathname.replace(/\/?$/, '/');
+    if (url.origin !== fileBase.origin || url.origin === this.document.location?.origin || !url.pathname.startsWith(basePath)) {
+      return undefined;
+    }
+
+    const path = url.pathname.slice(basePath.length);
+    const upload = /^uploads\/(patientFiles|patientLists|historyFiles)\/([^/]+\.[pP][dD][fF])$/.exec(path);
+    if (!upload) return undefined;
+
+    const apiBase = new URL(environment.baseUrl, this.document.baseURI);
+    return new URL(`file-previews/${upload[1]}/${upload[2]}`, apiBase).href;
+  }
+
+  private finishPreview(failed: boolean): void {
+    if (!this.isPreviewLoading) return;
+
+    const timeout = this.previewTimeout;
+    // PDF.js emits its events outside Angular's zone.
+    this.zone.run(() => queueMicrotask(() => {
+      if (this.previewTimeout !== timeout) return;
+
+      this.stopPreviewLoad();
+      this.isPreviewLoading = false;
+      this.previewError = failed;
+    }));
+  }
+
+  private stopPreviewLoad(): void {
+    clearTimeout(this.previewTimeout);
+    this.previewTimeout = undefined;
+    this.previewRequest?.unsubscribe();
+    this.previewRequest = undefined;
   }
 
   private resolveFileName(fileName: string | undefined, url: string): string {

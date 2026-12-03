@@ -3,7 +3,7 @@
   <app-section-card title="Bill item records" description="Search bill items or open an item for more details." icon="list_alt">
     <app-table-toolbar>
       <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-        <!-- <button mat-icon-button (click)="getBillItemsByBillId(bill_id!)" matTooltip="Refresh">
+        <!-- <button mat-icon-button (click)="getBillItemsByBillId(bill_id!)" matTooltip="Refresh" type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
           <mat-icon>refresh</mat-icon>
         </button> -->
         <emr-v-divider></emr-v-divider>
@@ -33,6 +33,8 @@
     </app-table-toolbar>
 
     <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+      <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading bill items…" [error]="tableLoad.error"
+        refreshLabel="Refresh bill items" (refreshed)="refreshTable()">
       <table mat-table [dataSource]="dataSource" class="not-prose w-full">
         <!-- Bill Item ID -->
         <ng-container matColumnDef="bill_item_id">
@@ -77,6 +79,7 @@
           <td class="mat-cell" [attr.colspan]="displayedColumns.length"><app-empty-state title="No bill items found" [message]="input.value ? 'No bill items match your search.' : 'Bill items will appear here.'" icon="receipt_long" /></td>
         </tr>
       </table>
+      </app-table-region>
 
       <mat-paginator
         [pageSizeOptions]="[10, 20]"
@@ -85,5 +88,4 @@
     </div>
   </app-section-card>
 
-  <app-loading-state *ngIf="loading" label="Loading bill items…" [overlay]="true" />
 </div>

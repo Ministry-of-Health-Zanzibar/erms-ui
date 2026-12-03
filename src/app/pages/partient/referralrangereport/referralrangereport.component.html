@@ -37,9 +37,9 @@
   <app-section-card title="Report results" description="Filter the generated hospital billing summary or export it as PDF." icon="table_view">
   <app-table-toolbar>
     <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-      <div class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="renew()" matTooltip="Refresh">
+      <button class="size-9 rounded-full border bg-surface flex items-center justify-center" (click)="renew()" matTooltip="Refresh" type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
         <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-      </div>
+      </button>
       <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
         <mat-label>Search</mat-label>
         <input #input type="text" matInput placeholder="Search..." (keyup)="applyFilter($event)"/>
@@ -48,6 +48,7 @@
   </app-table-toolbar>
 
   <app-report-table [dataSource]="dataSource">
+    <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading referral report…" [error]="tableLoad.error" (refreshed)="renew()">
     <table mat-table [dataSource]="dataSource" class="ui-report-table__data">
 
       <!-- No Column -->
@@ -105,10 +106,10 @@
       </tr>
 
     </table>
+    </app-table-region>
 
     <!-- Pagination -->
     <mat-paginator [pageSizeOptions]="[10, 20, 100]" showFirstLastButtons></mat-paginator>
   </app-report-table>
   </app-section-card>
-  <app-loading-state *ngIf="loading" label="Generating referral report…" [overlay]="true" />
 </div>

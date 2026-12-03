@@ -1,5 +1,6 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { MatSelectModule } from '@angular/material/select';
 import { SearchableSelectDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
@@ -15,7 +16,6 @@ import { Subject, takeUntil } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   TableToolbarComponent,
@@ -27,6 +27,7 @@ import { PermissionService } from '../../services/authentication/permission.serv
   selector: 'app-audit-logs',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatFormFieldModule,
     FormFieldDirective,
     MatSelectModule,
@@ -40,7 +41,6 @@ import { PermissionService } from '../../services/authentication/permission.serv
     MatTableModule,
     MatTooltipModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent,
@@ -49,6 +49,8 @@ import { PermissionService } from '../../services/authentication/permission.serv
   styleUrl: './audit-logs.component.scss',
 })
 export class AuditLogsComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
   readonly displayedColumns = ['created_at', 'actor', 'action', 'module', 'description', 'details'];
   readonly destroyed$ = new Subject<void>();
   readonly searchChanged$ = new Subject<string>();
@@ -108,7 +110,7 @@ export class AuditLogsComponent implements OnInit, OnDestroy {
       patient_id: this.numericFilter(this.patientId),
       date_from: this.dateFrom,
       date_to: this.dateTo,
-    }).pipe(takeUntil(this.destroyed$)).subscribe({
+    }).pipe(this.tableLoad.latest(), takeUntil(this.destroyed$)).subscribe({
       next: (response: any) => {
         this.logs = response?.data || response?.activity || [];
         this.totalItems = response?.meta?.total ?? this.logs.length;

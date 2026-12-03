@@ -1,3 +1,4 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { inject, Component, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -12,16 +13,24 @@ import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ConversationModalComponent } from '../../referrals/conversation-modal/conversation-modal.component';
 import { finalize } from 'rxjs';
 import { getApiErrorMessage } from '@shared/utils/api-error';
-import { FileViewerComponent } from '@shared/ui';
+import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-patient-details',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule],
+  imports: [
+    TableRegionComponent,CommonModule, MatIconModule, MatButtonModule],
   templateUrl: './patient-details.component.html',
   styleUrl: './patient-details.component.scss',
 })
 export class PatientDetailsComponent implements OnInit {
+  readonly tableLoad = new TableLoad();
+
+  refreshTable(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) this.fetchPatientHistory(Number(id));
+  }
+
   private readonly uiFeedback = inject(FeedbackService);
   public documentUrl = environment.fileUrl;
   public loading = false;
@@ -51,6 +60,7 @@ export class PatientDetailsComponent implements OnInit {
   private fetchPatientHistory(id: number) {
     this.loading = true;
     this.patientService.getPartientById(id).pipe(
+      this.tableLoad.latest(),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading = false)
     ).subscribe({

@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -14,7 +15,7 @@ export class CategoryService {
   constructor(private http: HttpClient) {}
 
   public getAllCategory(): Observable<any> {
-    return this.http.get<any>(this.href);
+    return this.http.get<any>(this.href, { context: tableDataContext() });
   }
 
   public getCategoryById(id: any): Observable<any> {

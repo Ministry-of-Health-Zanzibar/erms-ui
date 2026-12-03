@@ -1,4 +1,5 @@
-import { FormFieldDirective } from '@shared/ui';
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { SearchableSelectDirective } from '@shared/ui';
 import { AsyncPipe, CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
@@ -26,6 +27,7 @@ import { FormHeaderComponent, SectionCardComponent, TextInputComponent } from '@
   selector: 'app-add-user',
   standalone: true,
   imports: [
+    TableRegionComponent,
     FormFieldDirective,
     SearchableSelectDirective,
     CommonModule,
@@ -51,6 +53,8 @@ import { FormHeaderComponent, SectionCardComponent, TextInputComponent } from '@
   styleUrl: './add-user.component.scss'
 })
 export class AddUserComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
 
   private readonly onDestroy = new Subject<void>()
@@ -162,7 +166,7 @@ export class AddUserComponent {
     this.loadingRoleHistory = true;
     this.roleHistoryError = '';
     this.userService.getRoleHistory(Number(this.userData.id), page)
-      .pipe(takeUntil(this.onDestroy), finalize(() => this.loadingRoleHistory = false))
+      .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy), finalize(() => this.loadingRoleHistory = false))
       .subscribe({
         next: (response) => {
           this.roleHistory = response.data || [];

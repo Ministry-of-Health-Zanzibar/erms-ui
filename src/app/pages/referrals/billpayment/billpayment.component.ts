@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { inject, Component, ViewChild, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +24,6 @@ import { MatCardModule } from '@angular/material/card';
 import { environment } from '../../../../environments/environment.prod';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -34,6 +34,7 @@ import {
   selector: 'app-billpayment',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -48,7 +49,6 @@ import {
     EmrSegmentedModule,
     MatCardModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     StatusBadgeComponent,
@@ -58,6 +58,8 @@ import {
   styleUrls: ['./billpayment.component.scss'],
 })
 export class BillpaymentComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   private readonly onDestroy = new Subject<void>();
   public documentUrl = environment.fileUrl;
@@ -103,6 +105,7 @@ export class BillpaymentComponent implements OnInit, OnDestroy {
     this.loading = true;
 
     this.billFileService.getAllBillFilesForPaymentById(hospital_id).pipe(
+      this.tableLoad.latest(),
       takeUntil(this.onDestroy),
       finalize(() => this.loading = false)
     ).subscribe({

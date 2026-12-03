@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -15,12 +16,12 @@ export class RolePermissionService {
   //data from api
   public allPermissions(): Observable<any> {
     const href = `${this.baseUrl}permissions`;
-    return this.http.get<any>(href);
+    return this.http.get<any>(href, { context: tableDataContext() });
   }
 
   public getAllRoles(): Observable<any> {
     const href = `${this.baseUrl}roles`;
-    return this.http.get<any>(href);
+    return this.http.get<any>(href, { context: tableDataContext() });
   }
 
   public addRoles(roles: any): Observable<any> {

@@ -6,13 +6,13 @@
   <app-section-card title="Patient records" description="Search patients received from hospitals and open their latest history." icon="clinical_notes">
       <app-table-toolbar>
         <div uiToolbarPrimary class="flex flex-wrap items-center gap-3 w-full">
-          <div
+          <button
             class="size-9 rounded-full border bg-surface flex items-center justify-center cursor-pointer"
             (click)="renew()"
             matTooltip="Refresh"
-          >
+           type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
             <mat-icon class="font-icon">refresh</mat-icon>
-          </div>
+          </button>
           <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
             <mat-label>Search</mat-label>
             <input matInput
@@ -41,6 +41,7 @@
       </div>
 
       <div class="border rounded-lg overflow-x-auto">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading hospital patients…" (refreshed)="renew()">
         <table
           mat-table
           [dataSource]="dataSource"
@@ -155,6 +156,7 @@
             </td>
           </tr>
         </table>
+        </app-table-region>
 
         <mat-paginator
           [length]="totalItems"
@@ -173,5 +175,4 @@
       </div>
   </app-section-card>
 
-  <app-loading-state *ngIf="loading" label="Loading hospital patients…" [overlay]="true" />
 </div>

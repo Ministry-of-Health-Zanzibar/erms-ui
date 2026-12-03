@@ -1,7 +1,13 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment.prod';
 import { Observable } from 'rxjs';
+
+interface HospitalReferralSummary {
+  hospitals?: { hospital_id: number; hospital_name: string; referrals_count: number }[];
+  [key: string]: unknown;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -48,8 +54,10 @@ export class GraphreportService {
     );
   }
 
-  public getReportreferralByHospital(): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}reports/referralByHospital`);
+  public getReportreferralByHospital(): Observable<HospitalReferralSummary> {
+    return this.http.get<HospitalReferralSummary>(`${this.baseUrl}reports/referralByHospital`, {
+      headers: { 'X-Skip-Cache': 'true' },
+    });
   }
 
   public getReportreferralreferralsByReason(): Observable<any> {
@@ -61,6 +69,6 @@ export class GraphreportService {
   }
 
   getOtherDiagnosesList(): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}other-diagnoses-list`);
+    return this.http.get<any>(`${this.baseUrl}other-diagnoses-list`, { context: tableDataContext() });
   }
 }

@@ -161,12 +161,8 @@
 
   <app-section-card *ngIf="userData" class="mt-4" title="Role history"
     description="Previous roles and who changed them remain recorded." icon="history">
-    <p *ngIf="loadingRoleHistory" role="status">Loading role history…</p>
-    <div *ngIf="roleHistoryError" role="alert">
-      <span>{{ roleHistoryError }}</span>
-      <button mat-button type="button" (click)="loadRoleHistory(roleHistoryPage)">Retry</button>
-    </div>
-    <div class="overflow-x-auto" *ngIf="!loadingRoleHistory && !roleHistoryError">
+    <app-table-region [loading]="loadingRoleHistory" loadingLabel="Loading role history…" refreshLabel="Refresh role history" [error]="roleHistoryError" (refreshed)="loadRoleHistory(roleHistoryPage)">
+    <div class="overflow-x-auto">
       <table class="w-full text-sm" *ngIf="roleHistory.length; else noRoleHistory">
         <thead><tr class="text-left">
           <th scope="col" class="p-2">When</th><th scope="col" class="p-2">Previous role</th>
@@ -181,8 +177,9 @@
           </td>
         </tr></tbody>
       </table>
-      <ng-template #noRoleHistory><p>No role changes have been recorded yet.</p></ng-template>
+      <ng-template #noRoleHistory><p *ngIf="!loadingRoleHistory && !roleHistoryError">No role changes have been recorded yet.</p></ng-template>
     </div>
+    </app-table-region>
     <div class="flex items-center justify-end gap-2 mt-3" *ngIf="roleHistoryLastPage > 1">
       <button mat-button type="button" [disabled]="loadingRoleHistory || roleHistoryPage <= 1"
         (click)="loadRoleHistory(roleHistoryPage - 1)">Previous</button>

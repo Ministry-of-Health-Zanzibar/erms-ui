@@ -91,31 +91,47 @@
 
   <!-- Pie Charts -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
-    <div class="bg-white shadow rounded-lg p-6">
-      <apx-chart
-        [series]="pieSeries"
-        [chart]="pieChart"
-        [labels]="pieLabels"
-        [responsive]="pieResponsive"
-        [title]="pieTitle"
-        [legend]="pieLegend"
-        [colors]="pieColors"
-      ></apx-chart>
-
-  
-    </div>
-
-    <div class="bg-white shadow rounded-lg p-6">
-      <apx-chart
-        [series]="reasonSeries"
-        [chart]="reasonChart"
-        [labels]="reasonLabels"
-        [responsive]="reasonResponsive"
-        [title]="reasonTitle"
-        [legend]="reasonLegend"
-      ></apx-chart>
-    </div>
+    <ng-container *ngTemplateOutlet="referralPieCard; context: {
+      title: 'Referrals by Hospitals', headingId: 'hospital-referrals-heading', legendLabel: 'Hospital referral counts', pie: hospitalPie, chartOptions: hospitalPieChart
+    }"></ng-container>
+    <ng-container *ngTemplateOutlet="referralPieCard; context: {
+      title: 'Referrals by Gender', headingId: 'gender-referrals-heading', legendLabel: 'Referral counts by gender', pie: genderPie, chartOptions: genderPieChart
+    }"></ng-container>
   </div>
+
+  <ng-template #referralPieCard let-title="title" let-headingId="headingId" let-legendLabel="legendLabel" let-pie="pie" let-chartOptions="chartOptions">
+    <section class="referral-pie-card bg-white shadow rounded-lg p-6" [attr.aria-labelledby]="headingId">
+      <h2 [id]="headingId" class="text-sm font-semibold">{{ title }}</h2>
+      <div class="referral-pie-layout">
+        <apx-chart
+          #chart
+          class="referral-pie-chart"
+          [class.referral-pie-chart--links]="canViewCaseReports && pie.reportFilters.length"
+          [series]="pie.series"
+          [chart]="chartOptions"
+          [labels]="pie.labels"
+          [legend]="pieLegend"
+          [colors]="pie.colors"
+          [tooltip]="pieTooltip"
+        ></apx-chart>
+
+        <ul class="referral-pie-legend" [attr.aria-label]="legendLabel">
+          <li *ngFor="let label of pie.labels; let index = index">
+            <button type="button" class="referral-pie-legend-row"
+              [disabled]="!canViewCaseReports || !pie.reportFilters[index]"
+              [attr.aria-label]="label + ': ' + (pie.series[index] | number) + ' referrals. Open referral report.'"
+              (mouseenter)="pie.series[index] > 0 && chart.highlightSeries(label)"
+              (mouseleave)="chart.highlightSeries('')"
+              (click)="openPieReferralReport(pie, index)">
+              <span class="referral-pie-swatch" [style.background-color]="pie.colors[index % pie.colors.length]" aria-hidden="true"></span>
+              <span class="referral-pie-label">{{ label }}</span>
+              <span class="referral-pie-count">{{ pie.series[index] | number }}</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </ng-template>
 
 
   <div class="bg-white shadow rounded-lg p-6">
@@ -125,6 +141,7 @@
     </div>
 
     <apx-chart
+      class="referral-monthly-chart"
       [series]="barChartOptions.series"
       [chart]="barChartOptions.chart"
       [xaxis]="barChartOptions.xaxis"
@@ -184,15 +201,8 @@
       </button>
     </div>
 
-    <div *ngIf="othersLoading" class="diagnoses-message">
-      Loading other diagnoses…
-    </div>
-
-    <div *ngIf="othersError" class="diagnoses-message diagnoses-error" role="alert">
-      {{ othersError }}
-    </div>
-
-    <table *ngIf="!othersLoading && !othersError && othersData.length" class="diagnoses-table w-full">
+    <app-table-region [loading]="othersLoading" loadingLabel="Loading diagnoses…" refreshLabel="Refresh diagnoses" [error]="othersError" (refreshed)="refreshOtherDiagnoses()">
+    <table *ngIf="othersData.length" class="diagnoses-table w-full">
       <thead>
         <tr>
           <th>Diagnosis</th>
@@ -212,5 +222,6 @@
       No other diagnoses were found for the current year.
     </div>
 
+    </app-table-region>
   </div>
 </div>

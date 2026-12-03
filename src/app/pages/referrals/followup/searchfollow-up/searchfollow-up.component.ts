@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -29,7 +30,6 @@ import { PermissionService } from '../../../../services/authentication/permissio
 import { ReferralService } from '../../../../services/Referral/referral.service';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -41,6 +41,7 @@ import {
   selector: 'app-searchfollow-up',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -54,7 +55,6 @@ import {
         FormsModule,
         EmrSegmentedModule,
         EmptyStateComponent,
-        LoadingStateComponent,
         PageHeaderComponent,
         SectionCardComponent,
         StatusBadgeComponent,
@@ -64,6 +64,8 @@ import {
   styleUrl: './searchfollow-up.component.scss'
 })
 export class SearchfollowUpComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   private readonly onDestroy = new Subject<void>();
   loading: boolean = false;
@@ -116,7 +118,6 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
     this.onDestroy.complete();
   }
   renew() {
-    this.currentPage = 1;
     this.getReferrals();
   }
 
@@ -138,7 +139,7 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
 
   this.referralService
     .getAllRefferal(referralOptions)
-    .pipe(takeUntil(this.onDestroy))
+    .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
     .subscribe(
       (response: any) => {
         this.loading = false;
@@ -171,7 +172,7 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
           };
         });
 
-        this.dataSource = new MatTableDataSource(dataToShow);
+        this.dataSource.data = dataToShow;
         this.totalItems = response.meta?.total ?? dataToShow.length;
       },
       (error) => {

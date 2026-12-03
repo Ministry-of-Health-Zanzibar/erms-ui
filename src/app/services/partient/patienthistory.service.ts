@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -20,7 +21,7 @@ export class PatienthistoryService {
       }
     });
 
-    return this.http.get<any>(this.href, { params });
+    return this.http.get<any>(this.href, { context: tableDataContext(), params });
   }
 
   public getAllBodyList(options: { page?: number; per_page?: number; search?: string; status?: string } = {}): Observable<any> {

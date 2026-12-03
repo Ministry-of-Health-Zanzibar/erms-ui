@@ -3,9 +3,9 @@
   <app-section-card title="Employer records" description="Search and maintain employer contact and classification details." icon="apartment">
       <app-table-toolbar>
         <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-          <div class="size-9 rounded-full border bg-surface flex flex items-center justify-center" (click)="renew()" matTooltip="Refresh">
+          <button class="size-9 rounded-full border bg-surface flex flex items-center justify-center" (click)="renew()" matTooltip="Refresh" type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
             <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-          </div>
+          </button>
           <emr-v-divider></emr-v-divider>
           <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
             <mat-label>Search</mat-label>
@@ -21,6 +21,7 @@
       </app-table-toolbar>
 
       <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading employers…" [error]="tableLoad.error" (refreshed)="renew()">
         <table mat-table [dataSource]="dataSource" class="not-prose">
           <!-- Position Column -->
           <ng-container matColumnDef="id">
@@ -83,6 +84,7 @@
             </td>
           </tr>
         </table>
+        </app-table-region>
         <mat-paginator [pageSizeOptions]="[5, 10, 20]"
                        showFirstLastButtons
                        aria-label="Select page of Qualification" class="pt-3">

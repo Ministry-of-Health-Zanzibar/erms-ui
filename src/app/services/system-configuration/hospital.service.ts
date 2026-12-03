@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -18,7 +19,7 @@ export class HospitalService {
   constructor(private http: HttpClient) {}
 
   public getAllHospital(): Observable<any> {
-    return this.http.get<any>(this.href);
+    return this.http.get<any>(this.href, { context: tableDataContext() });
   }
 
    public getAllHospitalByRefferal(): Observable<any> {

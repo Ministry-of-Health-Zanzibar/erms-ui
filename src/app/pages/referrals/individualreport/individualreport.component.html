@@ -28,8 +28,8 @@
     <span>{{ downloadError }}</span>
   </div>
 
-  <app-section-card *ngIf="isLoading || !referral">
-    <app-loading-state *ngIf="isLoading" label="Loading referral report…" />
+  <app-table-region [loading]="isLoading" loadingLabel="Loading referral report…" refreshLabel="Refresh referral report" (refreshed)="retryReport()">
+  <app-section-card *ngIf="!isLoading && !referral">
     <div *ngIf="!isLoading" class="report-unavailable">
       <app-empty-state
         [title]="errorMessage ? 'Report unavailable' : 'No report found'"
@@ -40,7 +40,7 @@
     </div>
   </app-section-card>
 
-  <article id="print-area" class="report-paper" *ngIf="!isLoading && referral" aria-label="Individual referral report">
+  <article id="print-area" class="report-paper" *ngIf="referral" aria-label="Individual referral report">
     <header class="letter-header">
       <img src="assets/img/smz.png" class="logo" alt="Zanzibar Government coat of arms" width="96" height="57" />
       <h2>SERIKALI YA MAPINDUZI YA ZANZIBAR</h2>
@@ -216,4 +216,5 @@
       </div>
     </footer>
   </article>
+  </app-table-region>
 </div>

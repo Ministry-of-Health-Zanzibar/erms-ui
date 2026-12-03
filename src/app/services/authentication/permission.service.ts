@@ -150,7 +150,7 @@ export class PermissionService {
     return true;
   }
 
-  private hasAnyStoredRole(expected: string[]): boolean {
+  hasAnyStoredRole(expected: string[]): boolean {
     const storedRoleValues = [
       localStorage.getItem('roles'),
       localStorage.getItem('all_roles'),

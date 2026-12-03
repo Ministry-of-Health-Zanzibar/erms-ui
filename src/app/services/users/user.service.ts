@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -28,7 +29,7 @@ export class UserService {
       }
     });
 
-    return this.http.get<any>(this.href, { params });
+    return this.http.get<any>(this.href, { context: tableDataContext(), params });
   }
 
   public addUser(user: any): Observable<any> {
@@ -42,7 +43,7 @@ export class UserService {
   public getRoleHistory(userId: number, page = 1): Observable<any> {
     return this.http.get(`${this.href}/${userId}/role-history`, {
       params: { page, per_page: 10 },
-      headers: { 'X-Skip-Cache': 'true' },
+      context: tableDataContext(),
     });
   }
 
@@ -86,7 +87,7 @@ export class UserService {
       }
     });
 
-    return this.http.get(`${this.baseUrl}audit-logs`, { params });
+    return this.http.get(`${this.baseUrl}audit-logs`, { context: tableDataContext(), params });
   }
 
   public getAuditLog(id: number): Observable<any> {

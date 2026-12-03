@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -29,6 +30,7 @@ import {
   selector: 'app-country-board',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -55,6 +57,8 @@ import {
   styleUrl: './country-board.component.scss'
 })
 export class CountryBoardComponent implements OnInit,OnDestroy{
+  readonly tableLoad = new TableLoad();
+
   private readonly onDestroy = new Subject<void>()
 
   displayedColumns: string[] = ['id','name','code','action'];
@@ -80,9 +84,9 @@ export class CountryBoardComponent implements OnInit,OnDestroy{
   }
 
   countryDataTable() {
-    this.countryService.getAllCountry().pipe(takeUntil(this.onDestroy)).subscribe((response: any)=>{
+    this.countryService.getAllCountry().pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any)=>{
       if(response.statusCode==200){
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
       }if(response.statusCode==401){
@@ -90,7 +94,9 @@ export class CountryBoardComponent implements OnInit,OnDestroy{
         // console.log(response.message)
       }
     },(error)=>{
-      this.route.navigateByUrl("/")
+      if (error?.status === 401 || error?.status === 403) {
+        this.route.navigateByUrl("/")
+      }
       // console.log('country getAway api fail to load')
     })
   }

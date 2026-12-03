@@ -4,8 +4,13 @@
     description="Review and manage patient referral cases."
     icon="clinical_notes"
   >
-    <div uiPageActions class="flex flex-wrap gap-2 justify-end" *ngIf="canManageLetterBranding">
-      <button mat-stroked-button type="button" (click)="openLetterBranding()" matTooltip="Manage signature and stamp">
+    <div uiPageActions class="flex flex-wrap gap-2 justify-end" *ngIf="canManageLetterBranding || permission.hasAnyStoredRole(['ROLE DIRECTOR GENERAL'])">
+      <a
+        *ngIf="permission.hasAnyStoredRole(['ROLE DIRECTOR GENERAL'])"
+        mat-stroked-button
+        routerLink="/pages/config/referrals/confirm0000111101"
+      >Confirmed referrals</a>
+      <button *ngIf="canManageLetterBranding" mat-stroked-button type="button" (click)="openLetterBranding()" matTooltip="Manage signature and stamp">
         <mat-icon>draw</mat-icon>
         Letter branding
       </button>
@@ -18,13 +23,13 @@
   >
       <app-table-toolbar>
         <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-          <div
+          <button
             class="size-9 rounded-full border bg-surface flex flex items-center justify-center"
             (click)="renew()"
             matTooltip="Refresh"
-          >
+           type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
             <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-          </div>
+          </button>
           <emr-v-divider></emr-v-divider>
           <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
             <mat-label>Search</mat-label>
@@ -45,6 +50,7 @@
       </div>
 
       <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading referrals…" (refreshed)="renew()">
         <table mat-table [dataSource]="dataSource" class="not-prose min-w-[1000px] md:min-w-full">
           <!-- Position Column -->
           <ng-container matColumnDef="id">
@@ -107,17 +113,6 @@
             </th>
             <td mat-cell *matCellDef="let p">
               <app-status-badge [status]="displayStatus(p)" />
-            </td>
-          </ng-container>
-
-          <!-- Data-quality warnings are not workflow/referral statuses. -->
-          <ng-container matColumnDef="record_check">
-            <th mat-header-cell *matHeaderCellDef>Record check</th>
-            <td mat-cell *matCellDef="let element">
-              <span *ngIf="recordWarning(element) as warning; else noRecordWarning" [matTooltip]="warning.message">
-                <app-status-badge [status]="warning.label" tone="warning" />
-              </span>
-              <ng-template #noRecordWarning><span class="text-neutral-500">—</span></ng-template>
             </td>
           </ng-container>
 
@@ -241,6 +236,7 @@
             </td>
           </tr>
         </table>
+        </app-table-region>
 
         <mat-paginator
           [length]="totalItems"
@@ -256,9 +252,4 @@
       </div>
   </app-section-card>
 
-  <app-loading-state
-    *ngIf="loading"
-    label="Loading referrals…"
-    [overlay]="true"
-  />
 </div>

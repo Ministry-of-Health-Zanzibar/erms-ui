@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -26,7 +27,7 @@ export class ReferralService {
   }
 
   getReportById(id: number) {
-    return this.http.get(`${this.baseUrl}reports/showEverythingByReferralId/${id}`);
+    return this.http.get(`${this.baseUrl}reports/showEverythingByReferralId/${id}`, { context: tableDataContext() });
   }
 
   public addReferralFlight(data: any): Observable<any> {
@@ -75,7 +76,7 @@ public deleteReferralFlight(id: number): Observable<any> {
       }
     });
 
-    return this.http.get<any>(this.href, { params });
+    return this.http.get<any>(this.href, { params, context: tableDataContext() });
   }
 
   public getReferralById(
@@ -88,7 +89,7 @@ public deleteReferralFlight(id: number): Observable<any> {
   
     return this.http.get<any>(
       `${this.href}/${id}`,
-      { params }
+      { params, context: tableDataContext() }
     );
   }
 
@@ -108,12 +109,20 @@ public deleteReferralFlight(id: number): Observable<any> {
     return this.http.patch(`${this.href}/${id}`,referral)
   }
 
+  public changeConfirmedHospital(id: number, data: {
+    hospital_id: number;
+    expected_hospital_id: number | null;
+    reason: string;
+  }): Observable<{ message: string; letter_reissued: boolean }> {
+    return this.http.patch<{ message: string; letter_reissued: boolean }>(`${this.href}/${id}/confirmed-hospital`, data);
+  }
+
   public unblockReferral(id: any): Observable<any> {
     return this.http.patch(`${this.href}/unBlock/${id}`, {});
   }
 
   public getReferralwithBills(): Observable<any> {
-    return this.http.get<any>(this.href_withBill);
+    return this.http.get<any>(this.href_withBill, { context: tableDataContext() });
   }
 
   public getBillById(id: any): Observable<any> {

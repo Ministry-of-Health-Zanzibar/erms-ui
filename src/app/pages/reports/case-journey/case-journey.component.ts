@@ -6,7 +6,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { Subject, finalize, takeUntil } from 'rxjs';
-import { DatePickerComponent, EmptyStateComponent, FilterSelectComponent, LoadingStateComponent, PageHeaderComponent,
+import { DatePickerComponent, EmptyStateComponent, FilterSelectComponent, LoadingStateComponent, PageHeaderComponent, TableRegionComponent,
   SectionCardComponent, StatusBadgeComponent, TextInputComponent } from '@shared/ui';
 import { PermissionService } from '../../../services/authentication/permission.service';
 import { GeneratedReport, ReportFilterOptions, ReportFormat, ReportRequest, ReportSection, ReportingService } from '../../../services/report/reporting.service';
@@ -14,7 +14,7 @@ import { GeneratedReport, ReportFilterOptions, ReportFormat, ReportRequest, Repo
 @Component({
   selector: 'app-case-journey', standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatPaginatorModule,
-    DatePickerComponent, EmptyStateComponent, FilterSelectComponent, LoadingStateComponent, PageHeaderComponent,
+    DatePickerComponent, EmptyStateComponent, FilterSelectComponent, LoadingStateComponent, PageHeaderComponent, TableRegionComponent,
     SectionCardComponent, StatusBadgeComponent, TextInputComponent],
   templateUrl: './case-journey.component.html', styleUrl: './case-journey.component.scss',
 })
@@ -49,6 +49,8 @@ export class CaseJourneyComponent implements OnInit, OnDestroy {
 
   get allowed(): boolean { return this.permission.isSuperAdmin() || this.permission.parmissionMatched(['View Report']); }
 
+  get canRefreshSummary(): boolean { return this.appliedRequest !== null; }
+
   ngOnInit(): void { if (this.allowed) this.loadOptions(); }
 
   loadOptions(): void {
@@ -80,14 +82,28 @@ export class CaseJourneyComponent implements OnInit, OnDestroy {
     this.cancelSummary.next(); this.loading = true; this.error = ''; this.exportError = '';
     this.reports.generate(request).pipe(takeUntil(this.cancelSummary), takeUntil(this.destroyed), finalize(() => this.loading = false)).subscribe({
       next: result => this.report = result.data,
-      error: () => { this.report = null; this.error = 'Unable to generate the report. Please retry.'; },
+      error: () => this.error = 'Unable to generate the report. Please retry.',
     });
+  }
+
+  refreshSummary(): void {
+    if (this.appliedRequest && !this.loading) this.loadSummary(this.appliedRequest);
   }
 
   viewJourney(row: Record<string, unknown>): void {
     if (!this.appliedRequest) return;
-    this.cancelJourney.next(); this.loadingJourney = true; this.journeyError = ''; this.exportError = ''; this.journey = null;
+    this.journey = null;
     this.journeyRequest = { ...this.appliedRequest, case_id: Number(row['case_id']), detail_level: 'details', page: 1 };
+    this.loadJourney();
+  }
+
+  refreshJourney(): void {
+    if (!this.loadingJourney) this.loadJourney();
+  }
+
+  private loadJourney(): void {
+    if (!this.journeyRequest) return;
+    this.cancelJourney.next(); this.loadingJourney = true; this.journeyError = ''; this.exportError = '';
     this.reports.generate(this.journeyRequest).pipe(takeUntil(this.cancelJourney), takeUntil(this.destroyed), finalize(() => this.loadingJourney = false)).subscribe({
       next: result => this.journey = result.data,
       error: () => this.journeyError = 'Unable to load this case journey. Please retry.',

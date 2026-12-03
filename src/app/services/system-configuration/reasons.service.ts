@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -15,7 +16,7 @@ private baseUrl: string = `${environment.baseUrl}`;
   constructor(private http: HttpClient) {}
 
   public getAllReasons(): Observable<any> {
-    return this.http.get<any>(this.href);
+    return this.http.get<any>(this.href, { context: tableDataContext() });
   }
 
   public getReasonsById(id: any): Observable<any> {

@@ -45,6 +45,7 @@
     "libphonenumber-js": "^1.10.57",
     "marked": "^9.1.6",
     "ng-apexcharts": "^2.0.1",
+    "ngx-extended-pdf-viewer": "25.6.4",
     "ngx-markdown": "^18.0.0",
     "prismjs": "^1.29.0",
     "rxjs": "~7.8.0",

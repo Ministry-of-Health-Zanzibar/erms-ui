@@ -1,5 +1,6 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -33,13 +34,14 @@ import { EmrSegmentedModule } from '@elementar/components';
 import { MatDialog} from '@angular/material/dialog';
 import { PermissionService } from '../../../../services/authentication/permission.service';
 import { RangereportService } from '../../../../services/accountants/rangereport.service';
-import { DatePickerComponent, EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
+import { DatePickerComponent, EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
 
 
 @Component({
   selector: 'app-rangereport',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     FormFieldDirective,
     CommonModule,
@@ -57,7 +59,6 @@ import { DatePickerComponent, EmptyStateComponent, LoadingStateComponent, PageHe
     EmrSegmentedModule,
     DatePickerComponent,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent
@@ -66,6 +67,8 @@ import { DatePickerComponent, EmptyStateComponent, LoadingStateComponent, PageHe
   styleUrl: './rangereport.component.scss'
 })
 export class RangereportComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
   private readonly onDestroy = new Subject<void>();
 
   reportForm: FormGroup;
@@ -117,7 +120,7 @@ export class RangereportComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.loading = true;
 
-    this.reportService.generateDateReport(start_date, end_date).pipe(takeUntil(this.onDestroy)).subscribe({
+    this.reportService.generateDateReport(start_date, end_date).pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe({
       next: (response) => {
         this.documents = response.data;
         // console.log("data hzii",this.documents);

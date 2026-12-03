@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpEventType, HttpParams, HttpRequest } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
@@ -45,7 +46,7 @@ export class PartientService {
   }
 
   public getBodyListById(id: any) {
-    return this.http.get<any>(`${this.href_bodylist}/body-form/${id}`);
+    return this.http.get<any>(`${this.href_bodylist}/body-form/${id}`, { context: tableDataContext() });
   }
 
   public getPartients(options: { page?: number; per_page?: number; search?: string } = {}): Observable<any> {
@@ -65,7 +66,7 @@ export class PartientService {
       }
     });
 
-    return this.http.get<any>(this.href, { params });
+    return this.http.get<any>(this.href, { context: tableDataContext(), params });
   }
 
   public getBodyList(options: { page?: number; per_page?: number; search?: string } = {}): Observable<any> {
@@ -76,7 +77,7 @@ export class PartientService {
       }
     });
 
-    return this.http.get<any>(this.href_bodylist, { params });
+    return this.http.get<any>(this.href_bodylist, { context: tableDataContext(), params });
   }
 
 
@@ -104,11 +105,11 @@ export class PartientService {
   }
 
   public getPartientById(id: any) {
-    return this.http.get<any>(`${this.hrefe}patient-histories/${id}`);
+    return this.http.get<any>(`${this.hrefe}patient-histories/${id}`, { context: tableDataContext() });
   }
 
   public getPartientHistoryListById(id: any) {
-    return this.http.get<any>(`${this.href}/histories/${id}`);
+    return this.http.get<any>(`${this.href}/histories/${id}`, { context: tableDataContext() });
   }
 
   updateStatus(id: any, payload: any): Observable<any> {

@@ -1,3 +1,4 @@
+<app-table-region *ngIf="!billData && (tableLoad.loading || tableLoad.error)" [loading]="tableLoad.loading" loadingLabel="Loading bill details…" [error]="tableLoad.error" (refreshed)="refreshTable()" />
 <div class="app-page-content my-5" *ngIf="billData">
   <!-- Page Title -->
   <div class="text-center mb-5">
@@ -16,7 +17,8 @@
         </mat-panel-title>
       </mat-expansion-panel-header>
       <mat-card>
-        <table
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading bill details…" refreshLabel="Refresh bill details" [error]="tableLoad.error" (refreshed)="refreshTable()">
+          <table
           mat-table
           [dataSource]="[
             {
@@ -63,6 +65,7 @@
           <tr mat-header-row *matHeaderRowDef="['label', 'value']"></tr>
           <tr mat-row *matRowDef="let row; columns: ['label', 'value']"></tr>
         </table>
+        </app-table-region>
       </mat-card>
     </mat-expansion-panel>
 

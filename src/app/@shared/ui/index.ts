@@ -17,6 +17,7 @@ export * from './report-table/report-table.component';
 export * from './section-card/section-card.component';
 export * from './status-badge/status-badge.component';
 export * from './table-toolbar/table-toolbar.component';
+export * from './table-region/table-region.component';
 export * from './text-input/text-input.component';
 export * from './text-area/text-area.component';
 export * from './session-timeout-dialog/session-timeout-dialog.component';

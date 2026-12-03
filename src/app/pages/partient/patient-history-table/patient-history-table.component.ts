@@ -1,3 +1,4 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { inject, Component, DestroyRef, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../../environments/environment.prod';
@@ -18,9 +19,9 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CommonModule } from '@angular/common';
 import {
+  TableRegionComponent,
   EmptyStateComponent,
   FileViewerComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
 } from '@shared/ui';
@@ -29,6 +30,7 @@ import {
   selector: 'app-patient-history-table',
   standalone: true,
   imports: [
+    TableRegionComponent,
     CommonModule,
     MatIconModule,
     MatButtonModule,
@@ -38,7 +40,6 @@ import {
     MatTooltipModule,
     MatPaginator,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
   ],
@@ -46,6 +47,8 @@ import {
   styleUrl: './patient-history-table.component.scss',
 })
 export class PatientHistoryTableComponent implements OnInit {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
 
   public documentUrl = environment.fileUrl;
@@ -83,6 +86,7 @@ export class PatientHistoryTableComponent implements OnInit {
     this.loading = true;
 
     this.patientService.getPartientHistoryListById(id).pipe(
+      this.tableLoad.latest(),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading = false)
     ).subscribe({
@@ -91,7 +95,7 @@ export class PatientHistoryTableComponent implements OnInit {
           this.patient = response.data.patient;
           const history = this.patient?.patient_histories || [];
 
-          this.dataSource = new MatTableDataSource(history);
+          this.dataSource.data = history;
           this.dataSource.paginator = this.paginator;
         } else {
           this.uiFeedback.fire('Error', 'No medical history found', 'error');
@@ -116,7 +120,6 @@ export class PatientHistoryTableComponent implements OnInit {
     this.dialog.open(FileViewerComponent, {
       data: {
         url,
-        shareUrl: url,
         fileName,
         title,
         mimeType: 'application/pdf',

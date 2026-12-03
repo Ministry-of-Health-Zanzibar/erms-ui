@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpEventType, HttpRequest } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
@@ -14,7 +15,7 @@ constructor(private http: HttpClient) {}
   //body list
 
     public getFollowListById(id: any) {
-    return this.http.get<any>(`${this.baseUrl}hospital-letters/followup-by-referral-id/${id}`);
+    return this.http.get<any>(`${this.baseUrl}hospital-letters/followup-by-referral-id/${id}`, { context: tableDataContext() });
   }
    public getAllBodyList(): Observable<any> {
     return this.http.get<any>(this.href);

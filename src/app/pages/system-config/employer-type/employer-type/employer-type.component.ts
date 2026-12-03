@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { inject, Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -26,6 +27,7 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   selector: 'app-employer-type',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -53,6 +55,8 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   styleUrl: './employer-type.component.scss'
 })
 export class EmployerTypeComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
 
   private readonly onDestroy = new Subject<void>()
@@ -81,9 +85,9 @@ export class EmployerTypeComponent {
   }
 
   getEmployerType() {
-    this.employerTypeService.getAllEmployerType().pipe(takeUntil(this.onDestroy)).subscribe((response: any)=>{
+    this.employerTypeService.getAllEmployerType().pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any)=>{
       if(response.statusCode==200){
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
       }if(response.statusCode==401){
@@ -91,7 +95,9 @@ export class EmployerTypeComponent {
         // console.log(response.message)
       }
     },(error)=>{
-      this.route.navigateByUrl("/")
+      if (error?.status === 401 || error?.status === 403) {
+        this.route.navigateByUrl("/")
+      }
       // console.log('country getAway api fail to load')
     })
   }

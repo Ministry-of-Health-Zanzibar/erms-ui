@@ -1,4 +1,5 @@
-import { FormFieldDirective } from '@shared/ui';
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -30,7 +31,6 @@ import { ConversationModalComponent } from '../../referrals/conversation-modal/c
 import {
   EmptyStateComponent,
   FileViewerComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -136,6 +136,7 @@ interface Patient {
   selector: 'app-body-list-more',
   standalone: true,
   imports: [
+    TableRegionComponent,
     FormFieldDirective,
     CommonModule,
     MatTableModule,
@@ -149,7 +150,6 @@ interface Patient {
     ReactiveFormsModule,
     MatMenuModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     StatusBadgeComponent,
@@ -160,6 +160,8 @@ interface Patient {
   providers: [DatePipe],
 })
 export class BodyListMoreComponent implements OnInit, AfterViewInit {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   public documentUrl = environment.fileUrl;
   public bodyList: BodyList[] = [];
@@ -238,7 +240,7 @@ export class BodyListMoreComponent implements OnInit, AfterViewInit {
   private getBodyListFileAndPatient(bodyListId: string) {
   this.loading = true;
   this.errorMessage = '';
-  this.userService.getBodyListById(bodyListId).subscribe({
+  this.userService.getBodyListById(bodyListId).pipe(this.tableLoad.latest()).subscribe({
     next: (response: any) => {
       this.loading = false;
 
@@ -347,7 +349,7 @@ export class BodyListMoreComponent implements OnInit, AfterViewInit {
   // Refresh the patients from API
   private refreshPatients(patientFileId: number) {
     this.loading = true;
-    this.userService.getBodyListById(patientFileId).subscribe({
+    this.userService.getBodyListById(patientFileId).pipe(this.tableLoad.latest()).subscribe({
       next: (response: any) => {
         this.loading = false;
         if (response?.data?.patients) {
@@ -384,7 +386,6 @@ export class BodyListMoreComponent implements OnInit, AfterViewInit {
         panelClass: 'file-viewer-dialog-panel',
         data: {
           url,
-          shareUrl: url,
           fileName: this.extractFileName(element.patient_list_file),
           title: element.patient_list_title || 'Medical board file',
           mimeType: 'application/pdf',

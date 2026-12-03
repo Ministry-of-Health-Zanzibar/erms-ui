@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { inject, Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -30,6 +31,7 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   selector: 'app-user',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -58,6 +60,8 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   styleUrl: './user.component.scss'
 })
 export class UserComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
 
   private readonly onDestroy = new Subject<void>()
@@ -96,7 +100,6 @@ export class UserComponent {
     this.onDestroy.complete()
   }
   renew(){
-    this.currentPage = 1;
     this.userDataTable();
   }
 
@@ -107,10 +110,10 @@ export class UserComponent {
       page: this.currentPage,
       per_page: this.pageSize,
       search: this.searchTerm,
-    }).pipe(takeUntil(this.onDestroy)).subscribe((response: any)=>{
+    }).pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any)=>{
       this.loading = false;
       if(response.data){
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.sort = this.sort;
         this.totalItems = response.meta?.total ?? response.data.length;
       }

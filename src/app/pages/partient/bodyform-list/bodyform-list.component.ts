@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { inject, Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -34,7 +35,6 @@ import { InsuranceComponent } from '../insurance/insurance.component';
 import { environment } from '../../../../environments/environment.prod';
 import {
   EmptyStateComponent,
-  LoadingStateComponent,
   PageHeaderComponent,
   SectionCardComponent,
   TableToolbarComponent,
@@ -44,6 +44,7 @@ import {
   selector: 'app-bodyform-list',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -58,7 +59,6 @@ import {
     MatButton,
     EmrSegmentedModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent,
@@ -67,6 +67,8 @@ import {
   styleUrl: './bodyform-list.component.scss',
 })
 export class BodyformListComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   public documentUrl = environment.fileUrl;
   private readonly onDestroy = new Subject<void>();
@@ -119,7 +121,6 @@ export class BodyformListComponent {
     this.onDestroy.complete();
   }
   renew() {
-    this.currentPage = 1;
     this.userPetient();
   }
 
@@ -132,12 +133,12 @@ export class BodyformListComponent {
         per_page: this.pageSize,
         search: this.searchTerm,
       })
-      .pipe(takeUntil(this.onDestroy))
+      .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
       .subscribe(
         (response: any) => {
           this.loading = false;
           if (response.data) {
-            this.dataSource = new MatTableDataSource(response.data);
+            this.dataSource.data = response.data;
             this.dataSource.sort = this.sort;
             this.totalItems = response.meta?.total ?? response.data.length;
           } else {

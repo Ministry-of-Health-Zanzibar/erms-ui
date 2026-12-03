@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment.prod';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -23,11 +24,11 @@ export class BillItermService {
       }
     });
 
-    return this.http.get<any>(this.baseUrl, { params });
+    return this.http.get<any>(this.baseUrl, { context: tableDataContext(), params });
   }
 
   public getbillItermByID(id: any): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}/${id}`);
+    return this.http.get<any>(`${this.baseUrl}/${id}`, { context: tableDataContext() });
   }
 
   public deletebillIterms(id: any): Observable<any> {
@@ -43,6 +44,6 @@ export class BillItermService {
   }
 
   public getbillItermByBillId(id: any): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}/by-bill-id/${id}`);
+    return this.http.get<any>(`${this.baseUrl}/by-bill-id/${id}`, { context: tableDataContext() });
   }
 }

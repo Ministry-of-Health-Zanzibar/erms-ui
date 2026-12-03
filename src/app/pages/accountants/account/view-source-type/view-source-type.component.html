@@ -3,9 +3,9 @@
   <app-section-card title="Source type records" description="Search and maintain accounting source classifications." icon="account_tree">
       <app-table-toolbar>
         <div uiToolbarPrimary class="flex items-center gap-1.5 w-full">
-          <div class="size-9 rounded-full border bg-surface flex flex items-center justify-center" (click)="renew()" matTooltip="Refresh">
+          <button class="size-9 rounded-full border bg-surface flex flex items-center justify-center" (click)="renew()" matTooltip="Refresh" type="button" aria-label="Refresh table" [disabled]="tableLoad.loading">
             <mat-icon class="font-icon visibilityData">refresh</mat-icon>
-          </div>
+          </button>
           <emr-v-divider></emr-v-divider>
           <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-96">
             <mat-label>Search</mat-label>
@@ -21,6 +21,7 @@
       </app-table-toolbar>
 
       <div class="border dark:border-inverse rounded-lg overflow-x-auto">
+        <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading source types…" [error]="tableLoad.error" (refreshed)="renew()">
         <table mat-table [dataSource]="dataSource" class="not-prose">
           <!-- Position Column -->
           <ng-container matColumnDef="id">
@@ -69,6 +70,7 @@
             <td class="mat-cell tablefoter" colspan="4"><app-empty-state title="No source types found" [message]="input.value ? 'No source types match your search.' : 'Source type records will appear here.'" icon="category" /></td>
           </tr>
         </table>
+        </app-table-region>
         <mat-paginator [pageSizeOptions]="[10, 20]"
                        showFirstLastButtons
                        aria-label="Select page of country" class="pt-3">

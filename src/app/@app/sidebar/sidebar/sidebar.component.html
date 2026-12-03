@@ -1,58 +1,63 @@
-<div class="inner min-h-screen flex flex-col shadow-lg rounded-r-lg">
-  <!-- Header -->
-  <div class="header h-20 flex items-center justify-center">
-    <img src="../../../../assets/img/smz.png" class="w-28 h-auto" alt="UTTU Logo">
+<aside class="sidebar-shell">
+  <div class="header">
+    <img src="../../../../assets/img/smz.png" class="logo" alt="Ministry of Health Zanzibar logo">
+    <strong class="brand-title">ERMS</strong>
   </div>
 
-<h4 class="brand-title text-center text-xl font-extrabold mt-3">
-  ERMS
-</h4>
-
-
-
-
-
-  <emr-h-divider class="sidebar-divider mb-3 mt-4"></emr-h-divider>
+  <emr-h-divider class="sidebar-divider"></emr-h-divider>
 
   <div class="body">
-    <emr-navigation #navigation [activeKey]="activeLinkId" class="navigation">
-      @for (navItem of navItems; track navItem) {
+    <emr-navigation #navigation [activeKey]="activeLinkId" class="navigation" role="navigation" aria-label="Main menu">
+      @for (navItem of navItems; track navItem.link || navItem.id || navItem.name) {
         @switch (navItem.type) {
           @case ('heading') {
             <emr-navigation-heading>{{ navItem.name }}</emr-navigation-heading>
           }
           @case ('group') {
             <emr-navigation-group>
-              <emr-navigation-group-toggle [for]="navItem.id">
+              <emr-navigation-group-toggle
+                #groupToggle="emrNavigationGroupToggle"
+                [for]="navItem.id"
+                role="button"
+                tabindex="0"
+                [attr.aria-expanded]="groupToggle.active"
+                [attr.aria-controls]="'sidebar-group-' + navItem.id"
+                (keydown.enter)="groupToggle.api.toggleGroup(navItem.id)"
+                (keydown.space)="$event.preventDefault(); groupToggle.api.toggleGroup(navItem.id)"
+              >
                 @if (navItem.icon) {
                   <mat-icon emrNavigationItemIcon class="font-icon">{{ navItem.icon }}</mat-icon>
                 }
-                {{ navItem.name }}
-                <mat-icon emrNavigationGroupToggleIcon class="font-icon">arrow_drop_down</mat-icon>
+                <span class="navigation-text">{{ navItem.name }}</span>
+                <mat-icon emrNavigationGroupToggleIcon class="font-icon" aria-hidden="true">expand_more</mat-icon>
               </emr-navigation-group-toggle>
-              <emr-navigation-group-menu [key]="navItem.id">
-                @for (childItem of navItem.children | orderBy:'name'; track childItem) {
-                  <a emr-navigation-item [routerLink]="childItem.link" [key]="childItem.link">
-                    {{ childItem.name }}
+              <emr-navigation-group-menu [key]="navItem.id" [id]="'sidebar-group-' + navItem.id">
+                @for (childItem of navItem.children | orderBy:'name'; track childItem.link || childItem.name) {
+                  <a emr-navigation-item [routerLink]="childItem.link" [key]="childItem.link"
+                    [attr.aria-current]="activeLinkId === childItem.link ? 'page' : null">
+                    @if (childItem.icon) {
+                      <mat-icon emrNavigationItemIcon class="font-icon">{{ childItem.icon }}</mat-icon>
+                    }
+                    <span class="navigation-text">{{ childItem.name }}</span>
                   </a>
                 }
               </emr-navigation-group-menu>
             </emr-navigation-group>
           }
           @default {
-            <a emr-navigation-item [routerLink]="navItem.link" [key]="navItem.link">
+            <a emr-navigation-item [routerLink]="navItem.link" [key]="navItem.link"
+              [attr.aria-current]="activeLinkId === navItem.link ? 'page' : null">
               @if (navItem.icon) {
                 <mat-icon emrNavigationItemIcon class="font-icon">{{ navItem.icon }}</mat-icon>
               }
-              {{ navItem.name }}
+              <span class="navigation-text">{{ navItem.name }}</span>
             </a>
           }
         }
       }
     </emr-navigation>
   </div>
-  <div class="footer p-4">
-
+  <div class="footer">
     <app-sidebar-toolbar></app-sidebar-toolbar>
   </div>
-</div>
+</aside>

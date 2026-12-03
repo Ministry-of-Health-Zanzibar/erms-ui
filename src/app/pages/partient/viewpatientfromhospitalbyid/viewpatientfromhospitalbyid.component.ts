@@ -1,3 +1,4 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { inject, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,7 +16,7 @@ import { ConversationModalComponent } from '../../referrals/conversation-modal/c
 import { MkurugenziConversationComponent } from '../../referrals/mkurugenzi-conversation/mkurugenzi-conversation.component';
 import { ConversationService } from '../../../services/conversation.service';
 import { TelemedicineService } from '../../../services/telemedicine/telemedicine.service';
-import { FileViewerComponent } from '@shared/ui';
+import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
 import { PermissionService } from '../../../services/authentication/permission.service';
 import { WorkflowUndoDialogComponent } from './workflow-undo-dialog.component';
 
@@ -23,11 +24,19 @@ import { WorkflowUndoDialogComponent } from './workflow-undo-dialog.component';
 @Component({
   selector: 'app-viewpatientfromhospitalbyid',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule],
+  imports: [
+    TableRegionComponent,CommonModule, MatIconModule, MatButtonModule],
   templateUrl: './viewpatientfromhospitalbyid.component.html',
   styleUrl: './viewpatientfromhospitalbyid.component.scss'
 })
 export class ViewpatientfromhospitalbyidComponent implements OnInit {
+  readonly tableLoad = new TableLoad();
+
+  refreshTable(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) this.fetchPatientHistory(Number(id));
+  }
+
   private readonly uiFeedback = inject(FeedbackService);
   public documentUrl = environment.fileUrl;
   public loading = false;
@@ -60,7 +69,7 @@ export class ViewpatientfromhospitalbyidComponent implements OnInit {
 
   private fetchPatientHistory(id: number) {
     this.loading = true;
-    this.patientService.getPartientById(id).subscribe({
+    this.patientService.getPartientById(id).pipe(this.tableLoad.latest()).subscribe({
       next: (response: any) => {
         this.loading = false;
         if (response?.data) {
@@ -117,6 +126,7 @@ export class ViewpatientfromhospitalbyidComponent implements OnInit {
     const latestActive = this.workflowEvents.find((item) => !item.undone_at);
     return this.canViewWorkflowHistory
       && !event?.undone_at
+      && event?.action !== 'confirmed_hospital_changed'
       && latestActive?.id === event?.id;
   }
 

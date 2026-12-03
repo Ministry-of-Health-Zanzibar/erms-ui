@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -34,7 +35,7 @@ export class BillFileService {
   }
 
   public viewMonthBills(): Observable<any> {
-    return this.http.get<any>(this.monthbillUrl);
+    return this.http.get<any>(this.monthbillUrl, { context: tableDataContext() });
   }
   public getAllBillFilesForPayment(): Observable<any> {
     return this.http.get<any>(this.baseUrlForPayment);
@@ -42,12 +43,12 @@ export class BillFileService {
 
   public getAllBillFilesForPaymentById(hospitalId: number): Observable<any> {
     const url = `${this.baseUrlForPayments}/${hospitalId}`;
-    return this.http.get<any>(url);
+    return this.http.get<any>(url, { context: tableDataContext() });
   }
 
    public getBillsByHospitalId(hospitalId: number): Observable<any> {
     const url = `${this.hospitalbyid}/${hospitalId}`;
-    return this.http.get<any>(url);
+    return this.http.get<any>(url, { context: tableDataContext() });
   }
 
   public getAllHospital(): Observable<any> {
@@ -55,7 +56,7 @@ export class BillFileService {
   }
 
   public getbillFilesById(id: any): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}/${id}`);
+    return this.http.get<any>(`${this.baseUrl}/${id}`, { context: tableDataContext() });
   }
 
   public addBillFiles(billFile: any): Observable<any> {
@@ -75,10 +76,10 @@ export class BillFileService {
   }
 
   public getbillsBybillFile(bill_file_id: any): Observable<any> {
-    return this.http.get<any>(`${this.baseUrlss}/${bill_file_id}`);
+    return this.http.get<any>(`${this.baseUrlss}/${bill_file_id}`, { context: tableDataContext() });
   }
 
   public getAllBillFilesByHospital(): Observable<any> {
-    return this.http.get<any>(this.baseUrlBillFileByHospital);
+    return this.http.get<any>(this.baseUrlBillFileByHospital, { context: tableDataContext() });
   }
 }

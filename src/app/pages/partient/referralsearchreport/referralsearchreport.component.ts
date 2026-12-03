@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -41,12 +42,13 @@ import { ReferralreportService } from '../../../services/Referral/referralreport
 import { HospitalService } from '../../../services/system-configuration/hospital.service';
 import { ReasonsService } from '../../../services/system-configuration/reasons.service';
 import { ReferalTypeService } from '../../../services/system-configuration/referal-type.service';
-import { EmptyStateComponent, FilterSelectComponent, FilterSelectOption, DatePickerComponent, LoadingStateComponent, PageHeaderComponent, ReportTableComponent, SectionCardComponent, TableToolbarComponent, TextInputComponent } from '@shared/ui';
+import { EmptyStateComponent, FilterSelectComponent, FilterSelectOption, DatePickerComponent, PageHeaderComponent, ReportTableComponent, SectionCardComponent, TableToolbarComponent, TextInputComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-referralsearchreport',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -65,7 +67,6 @@ import { EmptyStateComponent, FilterSelectComponent, FilterSelectOption, DatePic
     DatePickerComponent,
     EmptyStateComponent,
     FilterSelectComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     ReportTableComponent,
     SectionCardComponent,
@@ -76,6 +77,8 @@ import { EmptyStateComponent, FilterSelectComponent, FilterSelectOption, DatePic
   styleUrl: './referralsearchreport.component.scss'
 })
 export class ReferralsearchreportComponent implements OnInit, OnDestroy {
+  readonly tableLoad = new TableLoad();
+
 
   loading: boolean = false;
   private readonly onDestroy = new Subject<void>();
@@ -247,7 +250,7 @@ displayedColumns: string[] = [
       formData.end_date = this.reportDate(formData.end_date);
     }
 
-    this.reportService.generateReport(formData).pipe(takeUntil(this.cancelSearch), takeUntil(this.onDestroy)).subscribe({
+    this.reportService.generateReport(formData).pipe(this.tableLoad.latest(), takeUntil(this.cancelSearch), takeUntil(this.onDestroy)).subscribe({
       next: response => {
         this.loading = false;
         this.dataSource.data = response.data;

@@ -26,7 +26,8 @@
 
   <!-- PATIENT INFO TABLE -->
   <div class="overflow-x-auto">
-    <table
+    <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading medical history…" refreshLabel="Refresh medical history" [error]="tableLoad.error" (refreshed)="refreshData()">
+      <table
       mat-table
       [dataSource]="[patient]"
       class="min-w-full border border-gray-200 rounded-lg"
@@ -102,6 +103,7 @@
         ]"
       ></tr>
     </table>
+    </app-table-region>
   </div>
 </app-section-card>
 
@@ -114,7 +116,8 @@
 
   <div *ngIf="patient?.patient_histories?.length > 0; else noHistory">
     <div class="overflow-x-auto">
-      <table
+      <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading medical history…" (refreshed)="refreshData()">
+        <table
         mat-table
         [dataSource]="patient.patient_histories"
         class="min-w-full border border-gray-200 rounded-lg"
@@ -218,6 +221,7 @@
           ]"
         ></tr>
       </table>
+      </app-table-region>
     </div>
   </div>
 
@@ -231,10 +235,4 @@
   </ng-template>
 </app-section-card>
 
-<!-- LOADING SPINNER -->
-<app-loading-state
-  *ngIf="loading"
-  label="Loading medical history…"
-  [overlay]="true"
-/>
 </div>

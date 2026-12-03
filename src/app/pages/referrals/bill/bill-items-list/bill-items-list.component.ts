@@ -1,4 +1,5 @@
-import { FormFieldDirective } from '@shared/ui';
+import { TableLoad } from '@shared/utils/table-load';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { Component, DestroyRef, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -13,7 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { BillItermService } from '../../../../services/Bills/bill-iterm.service';
 import { BillItermFormComponent } from '../bill-iterm-form/bill-iterm-form.component';
 import { debounceTime, distinctUntilChanged, finalize, Subject } from 'rxjs';
-import { EmptyStateComponent, LoadingStateComponent } from '@shared/ui';
+import { EmptyStateComponent } from '@shared/ui';
 
 export interface BillItem {
   bill_id?: number;
@@ -25,6 +26,7 @@ export interface BillItem {
   selector: 'app-bill-items-list',
   standalone: true,
   imports: [
+    TableRegionComponent,
     FormFieldDirective,
     CommonModule,
     MatTableModule,
@@ -36,12 +38,13 @@ export interface BillItem {
     MatDialogModule,
     MatIconModule,
     EmptyStateComponent,
-    LoadingStateComponent
   ],
   templateUrl: './bill-items-list.component.html',
   styleUrls: ['./bill-items-list.component.scss']
 })
 export class BillItemsListComponent implements OnInit, AfterViewInit {
+  readonly tableLoad = new TableLoad();
+
   displayedColumns: string[] = ['bill_id', 'description', 'amount'];
   dataSource = new MatTableDataSource<BillItem>([]);
   loading = true;
@@ -85,6 +88,7 @@ export class BillItemsListComponent implements OnInit, AfterViewInit {
       per_page: this.pageSize,
       search: this.searchTerm,
     }).pipe(
+      this.tableLoad.latest(),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading = false)
     ).subscribe({

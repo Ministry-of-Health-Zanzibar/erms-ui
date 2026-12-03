@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -28,6 +29,7 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   selector: 'app-role-permission-board',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -59,6 +61,8 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   styleUrl: './role-permission-board.component.scss'
 })
 export class RolePermissionBoardComponent implements OnInit,OnDestroy{
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
 
   private readonly onDestroy = new Subject<void>()
@@ -88,9 +92,9 @@ export class RolePermissionBoardComponent implements OnInit,OnDestroy{
   }
 
   rolesDataTable() {
-    this.rolePermission.getAllRoles().pipe(takeUntil(this.onDestroy)).subscribe((response: any)=>{
+    this.rolePermission.getAllRoles().pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any)=>{
       if(response.data){
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
       }

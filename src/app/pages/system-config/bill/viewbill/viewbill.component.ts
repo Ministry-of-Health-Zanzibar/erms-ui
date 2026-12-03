@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -27,6 +28,7 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   selector: 'app-viewbill',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -54,6 +56,8 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   styleUrl: './viewbill.component.scss'
 })
 export class ViewbillComponent {
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
  private readonly onDestroy = new Subject<void>()
 
@@ -82,10 +86,10 @@ export class ViewbillComponent {
   }
 
   getBill() {
-    this.billService.getAllBill().pipe(takeUntil(this.onDestroy)).subscribe((response: any)=>{
+    this.billService.getAllBill().pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any)=>{
       if(response.statusCode==200){
         // console.log('bill data', response.data)
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
       }if(response.statusCode==401){
@@ -93,7 +97,9 @@ export class ViewbillComponent {
         // console.log(response.message)
       }
     },(error)=>{
-      this.route.navigateByUrl("/")
+      if (error?.status === 401 || error?.status === 403) {
+        this.route.navigateByUrl("/")
+      }
       // console.log('country getAway api fail to load')
     })
   }

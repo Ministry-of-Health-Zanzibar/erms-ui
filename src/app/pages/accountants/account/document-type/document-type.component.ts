@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -29,6 +30,7 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   selector: 'app-document-type',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -56,6 +58,8 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
   styleUrl: './document-type.component.scss'
 })
 export class DocumentTypeComponent implements OnInit,OnDestroy{
+  readonly tableLoad = new TableLoad();
+
   private readonly uiFeedback = inject(FeedbackService);
   private readonly onDestroy = new Subject<void>()
 
@@ -84,9 +88,9 @@ export class DocumentTypeComponent implements OnInit,OnDestroy{
   }
 
   getDocumentType() {
-    this.documentServices.getAllDocumentType().pipe(takeUntil(this.onDestroy)).subscribe((response: any)=>{
+    this.documentServices.getAllDocumentType().pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any)=>{
       if(response.statusCode==200){
-        this.dataSource = new MatTableDataSource(response.data);
+        this.dataSource.data = response.data;
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
       }if(response.statusCode==401){
@@ -94,7 +98,9 @@ export class DocumentTypeComponent implements OnInit,OnDestroy{
         // console.log(response.message)
       }
     },(error)=>{
-      this.route.navigateByUrl("/")
+      if (error?.status === 401 || error?.status === 403) {
+        this.route.navigateByUrl("/")
+      }
       // console.log('country getAway api fail to load')
     })
   }

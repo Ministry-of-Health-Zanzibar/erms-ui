@@ -12,7 +12,7 @@
   >
     <app-table-toolbar>
       <div uiToolbarPrimary class="flex flex-wrap items-center gap-3 w-full">
-        <button mat-icon-button type="button" (click)="refresh()" aria-label="Refresh audit logs" matTooltip="Refresh">
+        <button mat-icon-button type="button" (click)="refresh()" aria-label="Refresh audit logs" matTooltip="Refresh" [disabled]="tableLoad.loading">
           <mat-icon>refresh</mat-icon>
         </button>
         <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="ui-form-field--filter w-full md:w-72">
@@ -107,6 +107,7 @@
     </div>
 
     <div class="border dark:border-inverse rounded-lg overflow-x-auto" *ngIf="!errorMessage">
+      <app-table-region [loading]="tableLoad.loading" loadingLabel="Loading audit activity…" (refreshed)="refresh()">
       <table mat-table [dataSource]="logs" class="w-full min-w-[900px]">
         <ng-container matColumnDef="created_at">
           <th mat-header-cell *matHeaderCellDef>When</th>
@@ -155,6 +156,7 @@
           </td>
         </tr>
       </table>
+      </app-table-region>
 
       <mat-paginator
         [length]="totalItems"
@@ -180,5 +182,4 @@
     </section>
   </app-section-card>
 
-  <app-loading-state *ngIf="loading" label="Loading audit activity…" [overlay]="true" />
 </div>

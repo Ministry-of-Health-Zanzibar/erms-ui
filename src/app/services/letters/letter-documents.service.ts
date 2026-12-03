@@ -120,7 +120,6 @@ export class LetterDocumentsService {
       mimeType: 'application/pdf',
       printTrackingUrl: options.printTrackingUrl,
       printTrackingBody: { language },
-      shareUrl: `${endpoint}?language=${language}`,
     });
   }
 
@@ -134,13 +133,10 @@ export class LetterDocumentsService {
       printTrackingUrl?: string;
       printTrackingBody?: Record<string, unknown>;
       showPrintAction?: boolean;
-      shareUrl?: string;
     },
   ): Observable<MatDialogRef<FileViewerComponent>> {
-    const query = params.toString();
-    const shareUrl = options.shareUrl || (query ? `${endpoint}?${query}` : endpoint);
-
     return defer(() => {
+      const printTrackingBody = options.printTrackingBody ? { ...options.printTrackingBody } : undefined;
       // Open immediately; the same viewer shows progress while the server
       // prepares the authenticated PDF, rather than leaving the page idle.
       const dialogRef = this.dialog.open(FileViewerComponent, {
@@ -152,12 +148,11 @@ export class LetterDocumentsService {
         data: {
           url: '',
           loading: true,
-          shareUrl,
           fileName: options.fileName,
           title: options.title,
           mimeType: options.mimeType,
           printTrackingUrl: options.printTrackingUrl,
-          printTrackingBody: options.printTrackingBody,
+          printTrackingBody,
           showPrintAction: options.showPrintAction,
         },
       });
@@ -169,6 +164,7 @@ export class LetterDocumentsService {
 
       return this.http.get(endpoint, {
         params,
+        observe: 'response',
         responseType: 'blob',
         // Do not retain medical PDFs/errors in the application's general GET
         // cache. The server caches only current, authorized rendered content.
@@ -192,10 +188,13 @@ export class LetterDocumentsService {
             }));
           }));
         }),
-        map((blob) => {
-          objectUrl = URL.createObjectURL(blob);
-          // Keep the official letter at its normal readable review scale.
-          dialogRef.componentInstance.setFile(`${objectUrl}#zoom=100`);
+        map((response) => {
+          const version = response.headers.get('X-Referral-Letter-Version');
+          if (version && printTrackingBody) {
+            printTrackingBody['referral_letter_version'] = version;
+          }
+          objectUrl = URL.createObjectURL(response.body!);
+          dialogRef.componentInstance.setFile(objectUrl);
 
           return dialogRef;
         }),

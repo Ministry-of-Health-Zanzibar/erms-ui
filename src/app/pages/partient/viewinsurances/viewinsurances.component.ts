@@ -1,6 +1,7 @@
+import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormFieldDirective } from '@shared/ui';
+import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -20,12 +21,13 @@ import { PartientService } from '../../../services/partient/partient.service';
 import { Router } from '@angular/router';
 import { MatSort } from '@angular/material/sort';
 import { InsuranceComponent } from '../insurance/insurance.component';
-import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
+import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-viewinsurances',
   standalone: true,
   imports: [
+    TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
     FormFieldDirective,
@@ -39,7 +41,6 @@ import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, Sectio
     FormsModule,
     EmrSegmentedModule,
     EmptyStateComponent,
-    LoadingStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
     TableToolbarComponent
@@ -48,6 +49,8 @@ import { EmptyStateComponent, LoadingStateComponent, PageHeaderComponent, Sectio
   styleUrl: './viewinsurances.component.scss'
 })
 export class ViewinsurancesComponent {
+  readonly tableLoad = new TableLoad();
+
 
     private readonly onDestroy = new Subject<void>()
     private readonly searchChanged$ = new Subject<string>();
@@ -98,10 +101,10 @@ export class ViewinsurancesComponent {
         page: this.currentPage,
         per_page: this.pageSize,
         search: this.searchTerm,
-      }).pipe(takeUntil(this.onDestroy)).subscribe((response: any) => {
+      }).pipe(this.tableLoad.latest(), takeUntil(this.onDestroy)).subscribe((response: any) => {
         this.loading = false;
         if (response.data) {
-          this.dataSource = new MatTableDataSource(response.data);
+          this.dataSource.data = response.data;
           this.totalItems = response?.meta?.total ?? response.data.length;
         } else {
           // console.log('permission response errors');

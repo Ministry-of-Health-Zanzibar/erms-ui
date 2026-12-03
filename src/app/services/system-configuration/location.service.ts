@@ -1,3 +1,4 @@
+import { tableDataContext } from '@core/table-data-context';
 import { HttpClient, HttpEventType, HttpRequest } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable,tap} from 'rxjs';
@@ -15,7 +16,7 @@ export class LocationService {
   constructor(private http: HttpClient) {}
 
   public getAllLocation(): Observable<any> {
-    return this.http.get<any>(this.href);
+    return this.http.get<any>(this.href, { context: tableDataContext() });
   }
 
   public addLocation(location: any): Observable<any> {
