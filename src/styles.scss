@@ -91,21 +91,18 @@
   --rms-shell-header-height: 4rem;
   --rms-page-padding: clamp(1rem, 1.7vw, 2rem);
   --rms-page-gap: clamp(1rem, 1.55vw, 1.5rem);
-  --rms-page-max-width: 1600px;
   --emr-popover-border-radius: var(--rms-card-radius);
   --emr-color-picker-border-radius: var(--rms-control-radius);
   --emr-segmented-button-border-radius: var(--rms-button-radius);
   --emr-expand-button-border-radius: var(--rms-button-radius);
 }
 
-/* Keep routed pages readable on very wide screens while remaining fluid below the limit. */
+/* Fill the layout body beside the navigation. */
 .app-page-shell {
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--rms-page-max-width);
   min-width: 0;
   min-height: 100%;
-  margin-inline: auto;
 }
 
 /* RouterOutlet inserts the active page as a sibling after the outlet element. */
@@ -118,8 +115,7 @@
 /*
  * The first-level elements rendered by routed pages are page roots. Keep their
  * local `container`, `max-w-*`, and fixed-width utilities from narrowing a
- * page below the shared Reports/Case Journey width. Dialog content is outside
- * this shell and keeps its own size.
+ * page within the layout body. Dialog content is outside this shell.
  */
 .app-page-shell > router-outlet + * > * {
   box-sizing: border-box;
@@ -128,13 +124,11 @@
   min-width: 0;
 }
 
-/* Shared width utility for routed page content that previously had local max-width limits. */
+/* Shared full-width utility for routed page content. */
 .app-page-content {
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--rms-page-max-width);
   min-width: 0;
-  margin-inline: auto;
 }
 
 /* The application uses a browser-relative root size. Keep rem dimensions
