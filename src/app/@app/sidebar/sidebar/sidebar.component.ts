@@ -17,6 +17,7 @@ export interface NavItem {
   link?: string;
   children?: NavItem[];
   permission: string | string[]; // Add this line to include the permission property
+  coordinatorOnly?: boolean;
 }
 
 @Component({
@@ -159,12 +160,22 @@ export class SidebarComponent {
       permission: 'View Patient History',
     },
     {
-      id: 'telemedicine',
+      id: 'telemedicine-coordinator-queue',
       type: 'Single',
-      name: 'Telemedicine',
+      name: 'Telemedicine Queue',
       icon: 'video_call',
       link: '/pages/telemedicine',
       permission: 'View Telemedicine',
+      coordinatorOnly: true,
+    },
+    {
+      id: 'telemedicine-coordinator-follow-ups',
+      type: 'Single',
+      name: 'Telemedicine Follow-ups',
+      icon: 'event_note',
+      link: '/pages/config/referrals/telemedicine-follow-ups',
+      permission: 'View Telemedicine',
+      coordinatorOnly: true,
     },
     {
       id: 'referral',
@@ -294,18 +305,14 @@ export class SidebarComponent {
   filterMenuByPermissions(menu: Array<NavItem>): Array<NavItem> {
     return menu
       .map((group) => {
-        const isHospitalDoctor = this.permission.isHospitalDoctor();
-        const hospitalDoctorFollowUpAccess = group.name === 'Follow-up' && isHospitalDoctor;
-        const hideGeneralReferralsForHospitalDoctor = group.name === 'Referrals'
-          && isHospitalDoctor
-          && !this.permission.hasAnyStoredRole(['ROLE DIRECTOR GENERAL']);
-
-        if (hideGeneralReferralsForHospitalDoctor) {
+        if (group.coordinatorOnly && !this.isTelemedicineCoordinator()) {
           return null;
         }
 
+        const isHospitalDoctor = this.permission.isHospitalDoctor();
+        const hospitalDoctorFollowUpAccess = group.name === 'Follow-up' && isHospitalDoctor;
         // Check if the group itself has a permission and if it's valid
-        if (group.permission && !this.hasPermission(group.permission) && !hospitalDoctorFollowUpAccess) {
+        if (group.permission && !this.hasPermission(group.permission) && !hospitalDoctorFollowUpAccess && !group.coordinatorOnly) {
           // If the group's permission is not met, exclude it entirely
           return null;
         }
@@ -318,6 +325,27 @@ export class SidebarComponent {
         };
       })
       .filter((group) => group !== null && group.id !== null) as NavItem[];
+  }
+
+  private isTelemedicineCoordinator(): boolean {
+    if (this.permission.hasAnyStoredRole([
+      'ROLE TELEMEDICINE COORDINATOR',
+      'ROLE ADMIN',
+      'ROLE SUPER ADMIN',
+      'ROLE SUPERADMIN',
+    ])) {
+      return true;
+    }
+
+    try {
+      const stored = JSON.parse(localStorage.getItem('hospital_info') || '[]');
+      const assignments = Array.isArray(stored) ? stored : [stored];
+      return assignments.some((assignment: any) =>
+        String(assignment?.hospital_role || '').toLowerCase().includes('coordinator'),
+      );
+    } catch {
+      return false;
+    }
   }
 
   // Recursive function to filter children based on permissions

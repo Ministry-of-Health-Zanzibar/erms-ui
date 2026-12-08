@@ -55,6 +55,50 @@ export class UserService {
     return this.http.patch<any>(`${this.baseUrl}profile`, profile);
   }
 
+  public getHospitalRoles(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}hospital-roles`);
+  }
+
+  public getHospitalOptions(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}hospital-options`);
+  }
+
+  public updateMyHospitalRole(payload: { hospital_id: number; hospital_role_id: number }): Observable<any> {
+    return this.http.patch<any>(`${this.baseUrl}profile/hospital-role`, payload);
+  }
+
+  public getMyHospitalChangeRequests(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}profile/hospital-change-requests`);
+  }
+
+  public requestHospitalChange(payload: {
+    current_hospital_id: number;
+    requested_hospital_id: number;
+    reason: string;
+  }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}profile/hospital-change-requests`, payload);
+  }
+
+  public getHospitalChangeRequests(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}hospital-change-requests`);
+  }
+
+  public reviewHospitalChangeRequest(requestId: number, payload: { status: 'approved' | 'rejected'; review_note?: string }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}hospital-change-requests/${requestId}/review`, payload);
+  }
+
+  public getHospitalAssignments(userId: number): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}users/${userId}/hospital-assignments`);
+  }
+
+  public updateHospitalAssignment(userId: number, payload: {
+    current_hospital_id: number;
+    hospital_id: number;
+    hospital_role_id: number;
+  }): Observable<any> {
+    return this.http.patch<any>(`${this.baseUrl}users/${userId}/hospital-assignments`, payload);
+  }
+
   public updateUser(user: any,id: any): Observable<any> {
     return this.http.put(`${this.href}/${id}`, user);
   }

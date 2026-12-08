@@ -22,7 +22,7 @@ import { MatIcon } from '@angular/material/icon';
 import { EmrSegmentedModule, VDividerComponent } from '@elementar/components';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 
 import { FeedbackService } from '@shared/services/feedback.service';
@@ -74,6 +74,7 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
   pageSize = 25;
   currentPage = 1;
   searchTerm = '';
+  telemedicineOnly = false;
   private readonly searchChanged = new Subject<string>();
 
   displayedColumns: string[] = [
@@ -82,7 +83,6 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
     'case_type',
     'board_comments',
     'diagnoses',
-    'status',
     'action'
     
   ];
@@ -96,10 +96,12 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
     public permission: PermissionService,
     public referralService: ReferralService,
     private router: Router,
+    private route: ActivatedRoute,
     private dialog: MatDialog
   ) {}
 
   ngOnInit(): void {
+    this.telemedicineOnly = this.route.snapshot.url.some((segment) => segment.path === 'telemedicine-follow-ups');
     this.searchChanged
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.onDestroy))
       .subscribe(() => {
@@ -131,9 +133,13 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
       search: this.searchTerm,
     };
 
+  if (this.telemedicineOnly) {
+    referralOptions.telemedicine_only = true;
+  }
+
   // Hospital users must be able to submit the first follow-up request for an
   // authorized case. Other roles keep the existing follow-up-only queue.
-  if (!this.permission.isHospitalDoctor()) {
+  if (!this.permission.isHospitalDoctor() && !this.telemedicineOnly) {
     referralOptions.has_followup = true;
   }
 
@@ -239,6 +245,9 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
     }
 
      canViewFollowup(element: any): boolean {
+    if (this.telemedicineOnly) {
+      return true;
+    }
     // A hospital user must be able to open an authorized pending referral in
     // order to submit the first follow-up proposal. The previous Pending guard
     // made the four outcome actions unreachable.

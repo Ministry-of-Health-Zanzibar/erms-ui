@@ -1,7 +1,7 @@
 <section class="telemedicine-routing-dialog" aria-labelledby="telemedicine-routing-title">
   <app-form-header
-    eyebrow="Separate workflow"
-    title="Request telemedicine"
+    eyebrow="{{ isHospitalFollowUp ? 'Hospital follow-up' : 'Patient-history workflow' }}"
+    title="{{ isHospitalFollowUp ? 'Record hospital follow-up' : 'Request telemedicine' }}"
     description="{{ data?.patientName || 'Record the telemedicine request details.' }}"
     icon="video_call"
     titleId="telemedicine-routing-title"
@@ -10,39 +10,41 @@
   <div class="telemedicine-routing-dialog__body">
     <div class="telemedicine-routing-dialog__notice" role="note">
       <mat-icon aria-hidden="true">info</mat-icon>
-      <span>This creates a separate telemedicine request. The case stays in DCS review, and the Bill Verification Officer will be notified.</span>
+      <span *ngIf="isHospitalFollowUp">Record the hospital report for this patient. The coordinator will schedule telemedicine and can add a next appointment date.</span>
+      <span *ngIf="!isHospitalFollowUp">The patient-history stage stays unchanged. Telemedicine coordinators will be notified to schedule the consultation.</span>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="submit()">
-      <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="telemedicine-routing-dialog__field">
-        <mat-label>Telemedicine request type</mat-label>
-        <mat-select appSearchableSelect formControlName="telemedicine_type">
-          <mat-option value="follow_up">Existing patient telemedicine follow-up</mat-option>
-          <mat-option value="new_consultation">New patient telemedicine consultation</mat-option>
-        </mat-select>
-        <mat-error *ngIf="form.controls.telemedicine_type.hasError('required')">Select a request type.</mat-error>
-      </mat-form-field>
-
-      <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="telemedicine-routing-dialog__field">
+      <mat-form-field *ngIf="!isHospitalFollowUp" appFormField appearance="outline" subscriptSizing="dynamic" class="telemedicine-routing-dialog__field">
         <mat-label>Reason for telemedicine</mat-label>
         <input matInput formControlName="telemedicine_reason" maxlength="4000" />
         <mat-error *ngIf="form.controls.telemedicine_reason.hasError('required')">A reason is required.</mat-error>
       </mat-form-field>
 
-      <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="telemedicine-routing-dialog__field">
-        <mat-label>Clinical coordination notes</mat-label>
-        <textarea matInput rows="4" maxlength="10000" formControlName="telemedicine_clinical_notes"></textarea>
-        <mat-error *ngIf="form.controls.telemedicine_clinical_notes.hasError('required')">Clinical notes are required.</mat-error>
-      </mat-form-field>
+      <ng-container *ngIf="isHospitalFollowUp">
+        <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="telemedicine-routing-dialog__field">
+          <mat-label>Hospital medical report</mat-label>
+          <textarea matInput rows="5" maxlength="20000" formControlName="hospital_report_text"></textarea>
+        </mat-form-field>
+        <label class="telemedicine-routing-dialog__field file-field">
+          <span>Hospital report file (optional if report text is entered)</span>
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" (change)="onHospitalReportFile($event)" />
+          <small *ngIf="hospitalReportFile">{{ hospitalReportFile.name }}</small>
+        </label>
+        <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="telemedicine-routing-dialog__field">
+          <mat-label>Next appointment date (optional)</mat-label>
+          <input matInput type="date" formControlName="next_appointment_date" />
+        </mat-form-field>
+      </ng-container>
 
       <footer class="telemedicine-routing-dialog__actions">
         <button mat-stroked-button type="button" (click)="close()">
           <mat-icon aria-hidden="true">close</mat-icon>
           Cancel
         </button>
-        <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid">
+        <button mat-flat-button color="primary" type="submit" [disabled]="isHospitalFollowUp ? (form.controls.hospital_report_text.invalid || (!form.controls.hospital_report_text.value && !hospitalReportFile)) : form.invalid">
           <mat-icon aria-hidden="true">send</mat-icon>
-          Create telemedicine request
+          {{ isHospitalFollowUp ? 'Save hospital follow-up' : 'Create telemedicine request' }}
         </button>
       </footer>
     </form>

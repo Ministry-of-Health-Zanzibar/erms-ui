@@ -1,0 +1,147 @@
+:host {
+  display: block;
+  margin-bottom: 1.25rem;
+}
+
+.telemedicine-result-card {
+  overflow: hidden;
+  border: 1px solid var(--rms-border, #dbe3ed);
+  border-radius: 1rem;
+  background: var(--rms-surface, #fff);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.06);
+}
+
+.telemedicine-result-card__header,
+.telemedicine-result-card__title,
+.telemedicine-result-card__file,
+.telemedicine-result-card__file > div {
+  display: flex;
+  align-items: center;
+}
+
+.telemedicine-result-card__header {
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--rms-border, #dbe3ed);
+}
+
+.telemedicine-result-card__title {
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.telemedicine-result-card__icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, #0f766e 12%, white);
+  color: #0f766e;
+}
+
+.telemedicine-result-card__eyebrow,
+.telemedicine-result-card__details span,
+.telemedicine-result-card__summary > span {
+  display: block;
+  color: var(--rms-text-muted, #64748b);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.telemedicine-result-card h2 {
+  margin: 0.1rem 0 0;
+  color: var(--rms-text, #172033);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.telemedicine-result-card__status {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid color-mix(in srgb, #0f766e 24%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #0f766e 8%, white);
+  color: #0f766e;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.telemedicine-result-card__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.9rem;
+  padding: 1rem 1.25rem 0;
+}
+
+.telemedicine-result-card__details strong {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--rms-text, #172033);
+  font-size: 0.85rem;
+}
+
+.telemedicine-result-card__summary {
+  margin: 1rem 1.25rem 0;
+  padding: 0.85rem 1rem;
+  border-left: 3px solid #0f766e;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, #0f766e 6%, white);
+}
+
+.telemedicine-result-card__summary p {
+  margin: 0.35rem 0 0;
+  color: var(--rms-text, #172033);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.telemedicine-result-card__file {
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 1.25rem 1.25rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--rms-border, #dbe3ed);
+  border-radius: 0.75rem;
+}
+
+.telemedicine-result-card__file > div {
+  min-width: 0;
+  gap: 0.55rem;
+  color: var(--rms-text, #172033);
+  font-size: 0.82rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.telemedicine-result-card__file > div mat-icon {
+  flex: 0 0 auto;
+  color: #0f766e;
+}
+
+.telemedicine-result-card__message {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  color: var(--rms-text-muted, #64748b);
+  font-size: 0.84rem;
+}
+
+.telemedicine-result-card__message--error {
+  color: #b42318;
+}
+
+@media (max-width: 600px) {
+  .telemedicine-result-card__header,
+  .telemedicine-result-card__file {
+    align-items: flex-start;
+  }
+
+  .telemedicine-result-card__file {
+    flex-direction: column;
+  }
+}

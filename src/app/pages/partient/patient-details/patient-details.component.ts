@@ -14,12 +14,13 @@ import { ConversationModalComponent } from '../../referrals/conversation-modal/c
 import { finalize } from 'rxjs';
 import { getApiErrorMessage } from '@shared/utils/api-error';
 import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
+import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicine-results-card.component';
 
 @Component({
   selector: 'app-patient-details',
   standalone: true,
   imports: [
-    TableRegionComponent,CommonModule, MatIconModule, MatButtonModule],
+    TableRegionComponent,CommonModule, MatIconModule, MatButtonModule, TelemedicineResultsCardComponent],
   templateUrl: './patient-details.component.html',
   styleUrl: './patient-details.component.scss',
 })

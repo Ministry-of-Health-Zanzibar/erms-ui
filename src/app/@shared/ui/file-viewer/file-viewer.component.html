@@ -119,7 +119,16 @@
       <p>Use Download to open the file on your device.</p>
     </div>
 
-    <ng-container *ngIf="!isLoading && !isPdf">
+    <iframe
+      *ngIf="isHtml && !isLoading && safeHtmlPreviewUrl"
+      #htmlFrame
+      class="file-viewer__html"
+      [src]="safeHtmlPreviewUrl"
+      sandbox="allow-same-origin allow-modals"
+      [title]="title"
+    ></iframe>
+
+    <ng-container *ngIf="!isLoading && !isPdf && !isHtml">
       <div *ngIf="isImage; else unsupportedFile" class="file-viewer__image-stage">
         <img class="file-viewer__image" [src]="fileUrl" [alt]="title" />
       </div>

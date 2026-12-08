@@ -1,9 +1,13 @@
 <div class="telemedicine-page" *ngIf="allowed; else restricted">
   <app-page-header
     title="Telemedicine workflow"
-    description="Coordinate existing-patient follow-ups and new-patient consultations through the approved ERMS workflow."
+    description="Coordinate telemedicine requests, appointments and results linked to patient histories."
     icon="video_call">
     <div uiPageActions class="telemedicine-page__header-actions">
+      <a *ngIf="patientHistoryId" mat-stroked-button [routerLink]="['/pages/patient/patientfromhospital', patientHistoryId]">
+        <mat-icon>arrow_back</mat-icon>
+        Back to patient history
+      </a>
       <button mat-stroked-button type="button" (click)="loadRequests()" [disabled]="loading">
         <mat-icon>refresh</mat-icon>
         Refresh queue
@@ -11,83 +15,7 @@
     </div>
   </app-page-header>
 
-  <app-section-card
-    *ngIf="canCreateRequest"
-    [formHeader]="true"
-    eyebrow="Telemedicine registration"
-    title="Register telemedicine request"
-    description="Search before registering so the request stays linked to the correct patient record."
-    icon="add_circle">
-    <form class="telemedicine-form" [formGroup]="requestForm" (ngSubmit)="submitRequest()">
-      <div class="telemedicine-form__context field--wide">
-        <span>Patient registration</span>
-        <p>Use the existing Patients module when a patient record or history is not yet available.</p>
-        <a mat-stroked-button routerLink="/pages/patient/partient" type="button">
-          <mat-icon>person_add</mat-icon>
-          Open Patients
-        </a>
-      </div>
-
-      <mat-form-field appFormField class="field">
-        <mat-label>Request type</mat-label>
-        <mat-select appSearchableSelect formControlName="request_type" aria-label="Request type">
-            <mat-option value="follow_up">Existing patient telemedicine follow-up</mat-option>
-            <mat-option value="new_consultation">New patient telemedicine consultation</mat-option>
-          </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appFormField class="field field--wide">
-        <mat-label>Search patient</mat-label>
-        <input matInput type="search" placeholder="Name, phone, Matibabu card or ZanID" (input)="onPatientSearch($event)" />
-      </mat-form-field>
-
-      <div class="patient-results" *ngIf="patients.length || loadingPatients">
-        <span class="patient-results__loading" *ngIf="loadingPatients">Searching patient records…</span>
-        <button class="patient-result" type="button" *ngFor="let patient of patients" (click)="selectPatient(patient)">
-          <span>{{ patient.name }}</span>
-          <small>{{ patient.matibabu_card || patient.zan_id || patient.phone || 'Patient record' }}</small>
-        </button>
-      </div>
-
-      <div class="selected-patient" *ngIf="selectedPatient">
-        <div>
-          <span class="field-label">Selected patient</span>
-          <strong>{{ selectedPatient.name }}</strong>
-          <small>{{ selectedPatient.matibabu_card || selectedPatient.zan_id || selectedPatient.phone || 'Patient record' }}</small>
-          <small *ngIf="selectedPatient.latest_history">Latest history: {{ selectedPatient.latest_history.status || 'Available' }}</small>
-          <small *ngIf="!selectedPatient.latest_history">No patient history is linked yet</small>
-        </div>
-        <button mat-icon-button type="button" aria-label="Clear selected patient" (click)="clearSelectedPatient()">
-          <mat-icon>close</mat-icon>
-        </button>
-      </div>
-
-      <mat-form-field appFormField class="field">
-        <mat-label>Reason</mat-label>
-        <input matInput type="text" formControlName="reason" placeholder="Reason for telemedicine" />
-      </mat-form-field>
-
-      <mat-form-field appFormField class="field field--wide">
-        <mat-label>Clinical notes</mat-label>
-        <textarea matInput rows="3" formControlName="clinical_notes" placeholder="Relevant clinical context for coordination"></textarea>
-      </mat-form-field>
-
-      <label class="field field--wide file-field">
-        <span>Supporting document (optional)</span>
-        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" (change)="onRequestFile($event)" />
-        <small *ngIf="selectedFile">{{ selectedFile.name }}</small>
-      </label>
-
-      <div class="form-actions field--wide">
-        <button mat-flat-button color="primary" type="submit" [disabled]="loading || !selectedPatient">
-          <mat-icon>send</mat-icon>
-          Register request
-        </button>
-      </div>
-    </form>
-  </app-section-card>
-
-  <app-section-card title="Telemedicine work queue" description="Requests, appointments, reports and recorded decisions remain traceable in one view." icon="assignment_turned_in">
+  <app-section-card title="Telemedicine work queue" description="Coordinator scheduling and results stay linked to the patient-history workflow." icon="assignment_turned_in">
     <div class="queue-toolbar">
       <mat-form-field appFormField class="field">
         <mat-label>Search</mat-label>
@@ -97,10 +25,13 @@
         <mat-label>Status</mat-label>
         <mat-select appSearchableSelect [value]="filterStatus" (selectionChange)="filterStatus = $event.value; loadRequests()" aria-label="Status">
             <mat-option value="">All statuses</mat-option>
+            <mat-option value="awaiting_coordinator">Awaiting coordinator</mat-option>
             <mat-option value="awaiting_bill_verification">Awaiting coordination</mat-option>
             <mat-option value="appointment_requested">Appointment proposed</mat-option>
             <mat-option value="appointment_confirmed">Appointment confirmed</mat-option>
             <mat-option value="report_available">Report available</mat-option>
+            <mat-option value="returned_to_patient_history">Returned to patient history</mat-option>
+            <mat-option value="follow_up_complete">Hospital follow-up complete</mat-option>
             <mat-option value="referred">Referral started</mat-option>
             <mat-option value="closed">Completed in ZBR</mat-option>
           </mat-select>
@@ -118,25 +49,29 @@
       <article class="request-card" *ngFor="let request of requests">
         <div class="request-card__header">
           <div>
-            <span class="request-card__eyebrow">{{ requestTypeLabel(request.request_type) }}</span>
+            <span class="request-card__eyebrow">{{ sourceLabel(request) }} · {{ requestTypeLabel(request.request_type) }}</span>
             <h2>{{ request.reference }}</h2>
             <p>{{ request.patient?.name || 'Patient record' }} · {{ request.patient?.matibabu_card || request.patient?.zan_id || 'Reference available' }}</p>
           </div>
-          <app-status-badge [status]="statusLabel(request.status)" />
+          <app-status-badge [status]="statusLabel(request.status, request)" />
         </div>
 
         <div class="request-card__details">
           <div><span>Reason</span><strong>{{ request.reason || 'Not recorded' }}</strong></div>
           <div><span>Appointment</span><strong>{{ appointment(request)?.scheduled_at ? (appointment(request).scheduled_at | date:'dd MMM yyyy, HH:mm') : 'Not scheduled' }}</strong></div>
           <div><span>Hospital</span><strong>{{ appointment(request)?.hospital?.hospital_name || 'Not selected' }}</strong></div>
-          <div><span>Doctor</span><strong>{{ personName(appointment(request)?.assigned_doctor) }}</strong></div>
+          <div *ngIf="!isCoordinatorFlow(request)"><span>Doctor</span><strong>{{ personName(appointment(request)?.assigned_doctor) }}</strong></div>
+          <div *ngIf="isCoordinatorFlow(request)"><span>Coordinator</span><strong>{{ personName(request.telemedicine_coordinator) }}</strong></div>
         </div>
 
-        <div class="request-card__notes" *ngIf="request.clinical_notes || request.latest_report?.report_text || request.decision_comments">
+        <div class="request-card__notes" *ngIf="request.clinical_notes || request.hospital_report_text || request.latest_report?.report_text || request.decision_comments">
           <p *ngIf="request.clinical_notes"><strong>Clinical notes:</strong> {{ request.clinical_notes }}</p>
-          <p *ngIf="request.latest_report?.report_text"><strong>Latest report:</strong> {{ request.latest_report.report_text }}</p>
+          <p *ngIf="request.hospital_report_text"><strong>Hospital report:</strong> {{ request.hospital_report_text }}</p>
+          <p *ngIf="request.latest_report?.report_text"><strong>Result summary:</strong> {{ request.latest_report.report_text }}</p>
           <p *ngIf="request.decision_comments"><strong>Decision:</strong> {{ request.decision_comments }}</p>
         </div>
+
+        <p class="request-card__notes" *ngIf="request.next_appointment_date"><strong>Next hospital appointment:</strong> {{ request.next_appointment_date | date:'dd MMM yyyy' }}</p>
 
         <div class="request-card__files" *ngIf="request.documents?.length || request.latest_report?.file_url">
           <span>Documents</span>
@@ -165,29 +100,33 @@
             <mat-icon>fact_check</mat-icon>
             Record decision
           </button>
+          <button mat-stroked-button type="button" *ngIf="request.origin === 'hospital_follow_up' && request.status === 'follow_up_complete' && request.next_appointment_date" (click)="printFollowUpLetter(request)">
+            <mat-icon>print</mat-icon>
+            Print follow-up letter
+          </button>
         </div>
 
         <form class="inline-workflow-form" *ngIf="activeScheduleId === request.telemedicine_request_id" [formGroup]="scheduleForm" (ngSubmit)="submitSchedule(request)">
           <app-form-header title="Appointment coordination" eyebrow="Telemedicine" icon="event" />
           <div class="inline-grid">
-            <mat-form-field appFormField class="field">
+            <mat-form-field *ngIf="!isCoordinatorFlow(request)" appFormField class="field">
               <mat-label>Eligible Zanzibar/internal hospital</mat-label>
               <mat-select appSearchableSelect formControlName="hospital_id" (selectionChange)="onHospitalSelected()" aria-label="Hospital"><mat-option value="">Select hospital</mat-option><mat-option *ngFor="let hospital of hospitals" [value]="'' + (hospital.hospital_id)">{{ hospital.hospital_name }} · {{ hospital.hospital_address || 'Zanzibar/internal' }}</mat-option></mat-select>
             </mat-form-field>
-            <mat-form-field appFormField class="field">
+            <mat-form-field *ngIf="!isCoordinatorFlow(request)" appFormField class="field">
               <mat-label>Telemedicine Coordinator</mat-label>
               <mat-select appSearchableSelect formControlName="telemedicine_coordinator_id" aria-label="Telemedicine Coordinator"><mat-option value="">Select coordinator</mat-option><mat-option *ngFor="let coordinator of coordinators" [value]="'' + (coordinator.id)">{{ personName(coordinator) }}</mat-option></mat-select>
             </mat-form-field>
-            <mat-form-field appFormField class="field">
+            <mat-form-field *ngIf="!isCoordinatorFlow(request)" appFormField class="field">
               <mat-label>Assigned doctor</mat-label>
               <mat-select appSearchableSelect formControlName="assigned_doctor_id" aria-label="Assigned doctor"><mat-option value="">Select doctor</mat-option><mat-option *ngFor="let doctor of doctors" [value]="'' + (doctor.id)">{{ personName(doctor) }}</mat-option></mat-select>
             </mat-form-field>
             <mat-form-field appFormField class="field">
-              <mat-label>Proposed date and time</mat-label>
+              <mat-label>{{ isCoordinatorFlow(request) ? 'Scheduled date and time' : 'Proposed date and time' }}</mat-label>
               <input matInput type="datetime-local" formControlName="scheduled_at" />
             </mat-form-field>
           </div>
-          <div class="form-actions"><button mat-button type="button" (click)="closeActions()">Cancel</button><button mat-flat-button color="primary" type="submit" [disabled]="loading || scheduleForm.invalid">Save appointment</button></div>
+          <div class="form-actions"><button mat-button type="button" (click)="closeActions()">Cancel</button><button mat-flat-button color="primary" type="submit" [disabled]="loading || !scheduleForm.get('scheduled_at')?.value">Save schedule</button></div>
         </form>
 
         <form class="inline-workflow-form" *ngIf="activeReviewId === request.telemedicine_request_id" [formGroup]="reviewForm" (ngSubmit)="submitReview(request)">
@@ -210,13 +149,13 @@
         </form>
 
         <form class="inline-workflow-form" *ngIf="activeReportId === request.telemedicine_request_id" [formGroup]="reportForm" (ngSubmit)="submitReport(request)">
-          <app-form-header title="Consultation report" eyebrow="Telemedicine" icon="description" />
+          <app-form-header [title]="isCoordinatorFlow(request) ? 'Telemedicine result' : 'Consultation report'" eyebrow="Telemedicine" icon="description" />
           <mat-form-field appFormField class="field field--wide">
-            <mat-label>Report notes</mat-label>
+            <mat-label>{{ isCoordinatorFlow(request) ? 'Result summary (optional)' : 'Report notes' }}</mat-label>
             <textarea matInput rows="5" formControlName="report_text" placeholder="Record the telemedicine consultation report"></textarea>
           </mat-form-field>
-          <label class="field field--wide file-field"><span>Upload report</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" (change)="onReportFile($event)" /><small *ngIf="selectedFile">{{ selectedFile.name }}</small></label>
-          <div class="form-actions"><button mat-button type="button" (click)="closeActions()">Cancel</button><button mat-flat-button color="primary" type="submit" [disabled]="loading">Save report</button></div>
+          <label class="field field--wide file-field"><span>{{ isCoordinatorFlow(request) ? 'Result file (required)' : 'Upload report' }}</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" (change)="onReportFile($event)" /><small *ngIf="selectedFile">{{ selectedFile.name }}</small></label>
+          <div class="form-actions"><button mat-button type="button" (click)="closeActions()">Cancel</button><button mat-flat-button color="primary" type="submit" [disabled]="loading || (isCoordinatorFlow(request) && !selectedFile)">Save result</button></div>
         </form>
 
         <form class="inline-workflow-form" *ngIf="activeDecisionId === request.telemedicine_request_id" [formGroup]="decisionForm" (ngSubmit)="submitDecision(request)">
@@ -241,7 +180,7 @@
     </div>
 
     <ng-template #emptyQueue>
-      <app-empty-state title="No telemedicine requests" message="Requests created from DCS approval or the telemedicine registration form will appear here." icon="video_call" />
+      <app-empty-state title="No telemedicine requests" message="Requests linked to this patient history will appear here." icon="video_call" />
     </ng-template>
   </app-section-card>
 </div>

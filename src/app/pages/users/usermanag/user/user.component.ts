@@ -23,6 +23,7 @@ import { UserService } from '../../../../services/users/user.service';
 import { MatSort } from '@angular/material/sort';
 import { PartientFormComponent } from '../../../partient/partient-form/partient-form.component';
 import { AssignUserHospitalComponent } from '../../assign-user-hospital/assign-user-hospital.component';
+import { HospitalChangeRequestsComponent } from '../../hospital-change-requests/hospital-change-requests.component';
 import { MatCard } from "@angular/material/card";
 import { MatFormField } from "@angular/material/form-field";
 import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
@@ -262,6 +263,16 @@ addPatient(userId: number) {
   dialogRef.afterClosed().subscribe(() => {
     this.userDataTable();
   });
+}
+
+openHospitalChangeRequests(): void {
+  const dialogRef = this.dialog.open(HospitalChangeRequestsComponent, {
+    width: 'min(760px, 96vw)',
+    maxWidth: '96vw',
+    maxHeight: '92vh',
+    panelClass: 'full-screen-modal',
+  });
+  dialogRef.afterClosed().subscribe(() => this.userDataTable());
 }
 
 

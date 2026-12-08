@@ -1,9 +1,11 @@
 <div  class="p-4 md:p-10 space-y-6 md:space-y-8">
   <app-page-header
-    title="Referral follow-ups"
-    [description]="permission.isHospitalDoctor()
-      ? 'Submit follow-up outcomes for DG review for your assigned hospital and cases you created.'
-      : 'Find referral cases and continue their follow-up workflow.'"
+    [title]="telemedicineOnly ? 'Telemedicine Follow-ups' : 'Referral follow-ups'"
+    [description]="telemedicineOnly
+      ? 'Review follow-ups linked to telemedicine cases and record their hospital follow-up.'
+      : (permission.isHospitalDoctor()
+        ? 'Record follow-up outcomes for patients at your hospital and cases you created.'
+        : 'Find referral cases and continue their follow-up workflow.')"
     icon="event_note"
   />
 
@@ -16,16 +18,18 @@
     <div>
       <strong class="block text-sm">Hospital User follow-up requests</strong>
       <p class="mt-1 text-xs leading-5">
-        You can submit Follow-up, Finished, Transferred, or Death outcomes. DG confirmation is required before the follow-up letter can be printed.
+        You can record Follow-up, Finished, Transferred, or Death outcomes and print an available follow-up letter immediately.
       </p>
     </div>
   </div>
 
   <app-section-card
-    title="Referral records"
-    [description]="permission.isHospitalDoctor()
-      ? 'Search for an authorized case to review or submit a follow-up request.'
-      : 'Search for a patient referral to view or add follow-up information.'"
+    [title]="telemedicineOnly ? 'Telemedicine-linked referrals' : 'Referral records'"
+    [description]="telemedicineOnly
+      ? 'Only referral cases connected to a telemedicine request appear here.'
+      : (permission.isHospitalDoctor()
+        ? 'Search for an authorized case to review or record a follow-up.'
+        : 'Search for a patient referral to view or add follow-up information.')"
     icon="assignment"
   >
       <app-table-toolbar>
@@ -113,16 +117,6 @@
             </td>
           </ng-container>
 
-          <!-- Status -->
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef class="text-neutral-500 dark:text-neutral-400">
-              Status
-            </th>
-              <td mat-cell *matCellDef="let p">
-              <app-status-badge [status]="p.status" />
-            </td>
-          </ng-container>
-
           <!-- Action -->
           <ng-container matColumnDef="action">
             <th mat-header-cell *matHeaderCellDef class="text-neutral-500 dark:text-neutral-400">
@@ -169,7 +163,7 @@
 
           <!-- Row shown when there is no matching data. -->
           <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell tablefoter" colspan="10">
+            <td class="mat-cell tablefoter" colspan="6">
               <app-empty-state
                 title="No referrals found"
                 [message]="input.value ? 'No referrals match your search.' : 'Referral records will appear here.'"

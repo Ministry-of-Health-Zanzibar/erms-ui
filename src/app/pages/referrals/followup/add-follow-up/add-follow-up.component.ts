@@ -82,7 +82,6 @@ export class AddFollowUpComponent implements OnInit, OnDestroy {
   selectedAttachement: File | null = null;
   fileSizeError = '';
   submitting = false;
-  requestDgApproval = false;
   private hospitalsLoaded = false;
   private hospitalsLoading = false;
   private submissionKey: string | null = null;
@@ -108,7 +107,6 @@ export class AddFollowUpComponent implements OnInit, OnDestroy {
         this.patientForm.patchValue({ outcome: this.data.outcome });
       }
 
-      this.requestDgApproval = this.data.requestDgApproval === true;
     }
 
     this.patientForm.get('outcome')?.valueChanges
@@ -293,7 +291,7 @@ onAttachmentSelected(event: any): void {
       ).subscribe({ next: response => {
         if (response.statusCode === 200) {
           this.uiFeedback.fire({
-            title: this.requestDgApproval ? 'Request sent' : 'Success',
+            title: 'Success',
             text: response.message,
             icon: 'success',
             confirmButtonColor: '#4690eb',

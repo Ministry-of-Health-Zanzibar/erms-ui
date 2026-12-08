@@ -90,6 +90,7 @@ interface Patient {
       diagnosis_name?: string;
       diagnosis_code?: string;
     }[];
+    telemedicine_requests?: { status?: string; reference?: string }[];
     referrals?: {
       referral_id?: number;
       status?: string;
@@ -301,6 +302,12 @@ export class BodyListMoreComponent implements OnInit, AfterViewInit {
   };
 }
 
+  isTelemedicinePending(patient: Patient): boolean {
+    const status = patient.latest_history?.telemedicine_requests?.[0]?.status;
+    return ['registered', 'awaiting_bill_verification', 'awaiting_coordinator', 'appointment_requested', 'appointment_confirmed', 'report_available']
+      .includes(String(status || ''));
+  }
+
 
   addPatient(patientFileId: number) {
     const dialogData: AddPatientDialogData = {
@@ -451,6 +458,13 @@ openMedicalHistory(patient: any) {
       this.getBodyListFileAndPatient(this.patient_id);
     }
   });
+}
+
+openPatientHistoryWorkflow(patient: any): void {
+  const historyId = Number(patient?.latest_history?.patient_histories_id);
+  if (historyId > 0) {
+    this.router.navigate(['/pages/patient/patientfromhospital', historyId]);
+  }
 }
 
 openConversationModal(patientHistoryId: number) {

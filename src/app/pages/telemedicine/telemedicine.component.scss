@@ -18,36 +18,10 @@
   gap: 0.55rem;
 }
 
-.telemedicine-form,
 .inline-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
-}
-
-.telemedicine-form__context {
-  display: grid;
-  gap: 0.35rem;
-  border: 1px solid var(--rms-border, #cbd5e1);
-  border-radius: 0.45rem;
-  padding: 0.7rem 0.8rem;
-  color: var(--rms-text-muted, #64748b);
-  background: color-mix(in srgb, #2563eb 4%, var(--rms-surface, #ffffff));
-}
-
-.telemedicine-form__context span {
-  color: var(--rms-text, #0f172a);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.telemedicine-form__context p {
-  margin: 0;
-  font-size: 0.75rem;
-}
-
-.telemedicine-form__context a {
-  justify-self: start;
 }
 
 .field:not(.ui-form-field) {
@@ -94,68 +68,11 @@
   box-shadow: 0 0 0 3px var(--rms-focus-ring);
 }
 
-.field-label,
-.selected-patient small,
-.patient-result small,
 .file-field small {
   display: block;
   color: var(--rms-text-muted, #64748b);
   font-size: 0.7rem;
   font-weight: 500;
-}
-
-.patient-results {
-  display: grid;
-  grid-column: 1 / -1;
-  gap: 0.35rem;
-  max-height: 12rem;
-  overflow: auto;
-  padding: 0.5rem;
-  border: 1px solid var(--rms-border, #cbd5e1);
-  border-radius: 0.45rem;
-  background: color-mix(in srgb, #2563eb 3%, var(--rms-surface, #ffffff));
-}
-
-.patient-result {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  border: 0;
-  border-radius: 0.35rem;
-  padding: 0.55rem 0.65rem;
-  color: inherit;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.patient-result:hover {
-  background: color-mix(in srgb, #2563eb 8%, var(--rms-surface, #ffffff));
-}
-
-.patient-results__loading {
-  padding: 0.35rem;
-  color: var(--rms-text-muted, #64748b);
-  font-size: 0.75rem;
-}
-
-.selected-patient {
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border: 1px solid rgb(37 99 235 / 0.24);
-  border-radius: 0.45rem;
-  padding: 0.7rem 0.8rem;
-  background: color-mix(in srgb, #2563eb 7%, var(--rms-surface, #ffffff));
-}
-
-.selected-patient strong {
-  display: block;
-  margin-top: 0.12rem;
-  color: var(--rms-text, #0f172a);
 }
 
 .request-card__header {
@@ -299,7 +216,6 @@
     padding: 0.75rem;
   }
 
-  .telemedicine-form,
   .inline-grid,
   .queue-toolbar {
     grid-template-columns: 1fr;
@@ -309,8 +225,7 @@
     grid-column: auto;
   }
 
-  .request-card__header,
-  .patient-result {
+  .request-card__header {
     flex-direction: column;
     align-items: flex-start;
   }
@@ -323,8 +238,7 @@
 :host-context(html.dark) .field:not(.ui-form-field) input,
 :host-context(html.dark) .field:not(.ui-form-field) select,
 :host-context(html.dark) .field:not(.ui-form-field) textarea,
-:host-context(html.dark) .request-card,
-:host-context(html.dark) .patient-results {
+:host-context(html.dark) .request-card {
   background: var(--rms-surface, #111827);
   color: var(--rms-text, #f8fafc);
 }

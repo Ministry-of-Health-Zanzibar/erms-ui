@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
+import { RouterLink } from '@angular/router';
 import { FeedbackService } from '@shared/services/feedback.service';
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -19,13 +20,14 @@ import { TelemedicineService } from '../../../services/telemedicine/telemedicine
 import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
 import { PermissionService } from '../../../services/authentication/permission.service';
 import { WorkflowUndoDialogComponent } from './workflow-undo-dialog.component';
+import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicine-results-card.component';
 
 
 @Component({
   selector: 'app-viewpatientfromhospitalbyid',
   standalone: true,
   imports: [
-    TableRegionComponent,CommonModule, MatIconModule, MatButtonModule],
+    TableRegionComponent,CommonModule, MatIconModule, MatButtonModule, RouterLink, TelemedicineResultsCardComponent],
   templateUrl: './viewpatientfromhospitalbyid.component.html',
   styleUrl: './viewpatientfromhospitalbyid.component.scss'
 })
@@ -92,11 +94,58 @@ export class ViewpatientfromhospitalbyidComponent implements OnInit {
   }
 
   get canRouteTelemedicine(): boolean {
-    return this.permission.parmissionMatched(['Approve Patient History']);
+    return this.permission.parmissionMatched(['Approve Patient History'])
+      || this.permission.hasAnyStoredRole([
+        'ROLE HOSPITAL USER',
+        'ROLE MKURUGENZI TIBA',
+        'ROLE DG',
+        'ROLE DIRECTOR GENERAL',
+        'ROLE MEDICAL BOARD MEMBER',
+        'ROLE ADMIN',
+        'ROLE SUPER ADMIN',
+        'ROLE SUPERADMIN',
+        'ROLE SUPERVISOR',
+      ]);
+  }
+
+  get canViewTelemedicine(): boolean {
+    return this.permission.parmissionMatched(['View Telemedicine', 'View Patient History', 'View History', 'View Referral'])
+      || this.permission.hasAnyStoredRole([
+        'ROLE ADMIN',
+        'ROLE SUPER ADMIN',
+        'ROLE SUPERADMIN',
+        'ROLE HOSPITAL USER',
+        'ROLE MKURUGENZI TIBA',
+        'ROLE DG',
+        'ROLE DIRECTOR GENERAL',
+        'ROLE MEDICAL BOARD MEMBER',
+        'ROLE TELEMEDICINE COORDINATOR',
+        'ROLE SUPERVISOR',
+      ])
+      || this.hasHospitalCoordinatorRole();
+  }
+
+  get hasTelemedicineRequest(): boolean {
+    return !!this.medicalHistory?.telemedicine_workflow?.telemedicine_request_id;
+  }
+
+  get canStartHospitalFollowUp(): boolean {
+    return this.permission.hasAnyStoredRole(['ROLE TELEMEDICINE COORDINATOR', 'ROLE ADMIN', 'ROLE SUPER ADMIN', 'ROLE SUPERADMIN'])
+      || this.hasHospitalCoordinatorRole();
   }
 
   get telemedicineBlocksDgForward(): boolean {
     return this.medicalHistory?.telemedicine_workflow?.blocks_dg_forward === true;
+  }
+
+  private hasHospitalCoordinatorRole(): boolean {
+    try {
+      const stored = JSON.parse(localStorage.getItem('hospital_info') || '[]');
+      const assignments = Array.isArray(stored) ? stored : [stored];
+      return assignments.some((assignment: any) => String(assignment?.hospital_role || '').toLowerCase().includes('coordinator'));
+    } catch {
+      return false;
+    }
   }
 
   loadWorkflowEvents(): void {
@@ -287,13 +336,14 @@ openForwardDialog() {
   });
 }
 
-openTelemedicineRoutingDialog(): void {
+  openTelemedicineRoutingDialog(mode: 'patient_history_workflow' | 'hospital_follow_up' = 'patient_history_workflow'): void {
   const dialogRef = this.dialog.open(TelemedicineRoutingDialogComponent, {
     width: '520px',
     maxWidth: 'calc(100vw - 32px)',
     disableClose: true,
     data: {
       patientName: this.medicalHistory?.patient?.name,
+        mode,
     },
   });
 
@@ -305,9 +355,11 @@ openTelemedicineRoutingDialog(): void {
 }
 
 private createTelemedicineRequest(data: {
-  telemedicine_type: string;
-  telemedicine_reason: string;
-  telemedicine_clinical_notes: string;
+  telemedicine_reason?: string;
+  origin: 'patient_history_workflow' | 'hospital_follow_up';
+  hospital_report_text?: string;
+  next_appointment_date?: string;
+  hospital_report_file?: File | null;
 }): void {
   const historyId = Number(this.medicalHistory?.patient_histories_id);
   const patientId = Number(this.medicalHistory?.patient_id || this.medicalHistory?.patient?.patient_id);
@@ -318,11 +370,15 @@ private createTelemedicineRequest(data: {
   }
 
   const payload = new FormData();
-  payload.append('request_type', data.telemedicine_type);
+  payload.append('origin', data.origin);
+  // Keep the request classification internally; users of this workflow do not choose a type.
+  payload.append('request_type', 'follow_up');
   payload.append('patient_id', String(patientId));
   payload.append('patient_histories_id', String(historyId));
-  payload.append('reason', data.telemedicine_reason);
-  payload.append('clinical_notes', data.telemedicine_clinical_notes);
+  if (data.telemedicine_reason) payload.append('reason', data.telemedicine_reason);
+  if (data.hospital_report_text) payload.append('hospital_report_text', data.hospital_report_text);
+  if (data.next_appointment_date) payload.append('next_appointment_date', data.next_appointment_date);
+  if (data.hospital_report_file) payload.append('hospital_report_file', data.hospital_report_file, data.hospital_report_file.name);
 
   this.loading = true;
   this.telemedicineService.createRequest(payload).subscribe({
@@ -330,7 +386,7 @@ private createTelemedicineRequest(data: {
       this.loading = false;
       this.uiFeedback.success(
         'Telemedicine request submitted',
-        response?.message || 'The separate telemedicine workflow has been sent to the Bill Verification Officer.',
+        response?.message || 'The telemedicine request has been sent to the coordinators.',
       );
       this.reloadData();
     },

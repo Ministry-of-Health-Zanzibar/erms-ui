@@ -24,6 +24,14 @@
         </div>
         <div uiToolbarActions>
           <button
+            mat-stroked-button
+            type="button"
+            (click)="openHospitalChangeRequests()"
+            *ngIf="permission.parmissionMatched(['Assign Hospital']) || permission.hasAnyStoredRole(['ROLE ADMIN'])"
+          >
+            <mat-icon>swap_horiz</mat-icon>Hospital requests
+          </button>
+          <button
             mat-flat-button
             (click)="addUser()"
             *ngIf="permission.parmissionMatched(['Create User'])"
@@ -166,10 +174,7 @@
                   mat-raised-button
                   color="accent"
                   class="ml-2 flex items-center gap-1"
-                  *ngIf="
-                    element.role_name === 'ROLE HOSPITAL USER' ||
-                    element.role_name === 'ROLE MEDICAL BOARD MEMBER'
-                  "
+                  *ngIf="permission.parmissionMatched(['Assign Hospital']) || permission.hasAnyStoredRole(['ROLE ADMIN'])"
                   (click)="addPatient(element.id)"
                   matTooltip="Assign Hospital"
                 >
@@ -178,9 +183,18 @@
               </ng-container>
 
               <ng-template #assignedHospital>
-                <span class="font-medium text-primary-700">
-                  {{ element.hospital }}
-                </span>
+                <div class="flex items-center gap-2">
+                  <span class="font-medium text-primary-700">{{ element.hospital }}</span>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    *ngIf="permission.parmissionMatched(['Assign Hospital']) || permission.hasAnyStoredRole(['ROLE ADMIN'])"
+                    (click)="addPatient(element.id)"
+                    matTooltip="Manage hospital assignment"
+                  >
+                    <mat-icon>edit</mat-icon>Manage
+                  </button>
+                </div>
               </ng-template>
             </td>
           </ng-container>

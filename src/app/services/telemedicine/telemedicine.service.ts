@@ -9,7 +9,7 @@ export class TelemedicineService {
 
   constructor(private readonly http: HttpClient) {}
 
-  getRequests(options: { page?: number; per_page?: number; search?: string; status?: string; request_type?: string } = {}): Observable<any> {
+  getRequests(options: { page?: number; per_page?: number; search?: string; status?: string; request_type?: string; patient_histories_id?: number } = {}): Observable<any> {
     let params = new HttpParams();
     Object.entries(options).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
@@ -17,11 +17,6 @@ export class TelemedicineService {
       }
     });
     return this.http.get<any>(`${this.baseUrl}/requests`, { params, headers: { 'X-Skip-Cache': 'true' } });
-  }
-
-  searchPatients(search: string): Observable<any> {
-    const params = new HttpParams().set('search', search).set('per_page', '15');
-    return this.http.get<any>(`${this.baseUrl}/patients`, { params, headers: { 'X-Skip-Cache': 'true' } });
   }
 
   getHospitals(): Observable<any> {
@@ -54,6 +49,10 @@ export class TelemedicineService {
 
   recordDecision(requestId: number, payload: any): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/requests/${requestId}/decision`, payload);
+  }
+
+  getFollowUpLetter(requestId: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/requests/${requestId}/follow-up-letter`, { responseType: 'blob' });
   }
 
   getFile(url: string): Observable<Blob> {

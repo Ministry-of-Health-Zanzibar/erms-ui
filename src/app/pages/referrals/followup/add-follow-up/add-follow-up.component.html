@@ -1,8 +1,8 @@
 <div class="follow-up-dialog">
   <app-form-header
     eyebrow="Patient referral workflow"
-    [title]="requestDgApproval ? 'Request follow-up approval' : 'Add follow-up record'"
-    description="{{ requestDgApproval ? 'Submit the outcome and supporting document to the Director General for review before printing.' : 'Record the patient’s treatment progress, outcome, and supporting documentation.' }}"
+    title="Add follow-up record"
+    description="Record the patient’s treatment progress, outcome, and supporting documentation."
     icon="event_note"
     titleId="follow-up-dialog-title"
     [closable]="true"
@@ -22,9 +22,7 @@
     <div class="follow-up-dialog__notice" role="note">
       <mat-icon aria-hidden="true">info</mat-icon>
       <p>
-        {{ requestDgApproval
-          ? 'This request will be sent to the Director General. The referral and printing workflow will remain pending until it is confirmed.'
-          : 'Complete the follow-up summary and outcome. The next appointment date is available for Follow-up and Transferred outcomes, and is required for Transferred.' }}
+        Complete the follow-up summary and outcome. The next appointment date is available for Follow-up and Transferred outcomes, and is required for Transferred.
       </p>
     </div>
 
@@ -246,7 +244,7 @@
   <mat-dialog-actions class="follow-up-dialog__footer" align="end">
     <span class="follow-up-dialog__footer-note">
       <mat-icon aria-hidden="true">lock</mat-icon>
-      {{ requestDgApproval ? 'Awaiting DG review after submission' : 'Saved securely against this referral' }}
+      Saved securely against this referral
     </span>
     <div class="follow-up-dialog__actions">
       <button
@@ -267,7 +265,7 @@
         [disabled]="patientForm.invalid || submitting"
       >
         <mat-icon aria-hidden="true">save</mat-icon>
-        {{ submitting ? 'Saving…' : (requestDgApproval ? 'Send to DG for review' : 'Save follow-up') }}
+        {{ submitting ? 'Saving…' : 'Save follow-up' }}
       </button>
     </div>
   </mat-dialog-actions>

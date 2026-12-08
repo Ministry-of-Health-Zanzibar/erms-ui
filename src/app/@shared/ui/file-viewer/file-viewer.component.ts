@@ -1,6 +1,7 @@
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, Inject, NgZone, OnDestroy, PLATFORM_ID } from '@angular/core';
+import { Component, ElementRef, Inject, NgZone, OnDestroy, PLATFORM_ID, ViewChild } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -53,6 +54,7 @@ export class FileViewerComponent implements OnDestroy {
   isPreviewLoading = false;
   previewError = false;
   previewSource: string | Blob | null = null;
+  @ViewChild('htmlFrame') private htmlFrame?: ElementRef<HTMLIFrameElement>;
   findbarVisible = false;
   isDownloading = false;
   isPrinting = false;
@@ -68,6 +70,7 @@ export class FileViewerComponent implements OnDestroy {
     private readonly http: HttpClient,
     private readonly pdfViewer: NgxExtendedPdfViewerService,
     private readonly zone: NgZone,
+    private readonly sanitizer: DomSanitizer,
     @Inject(DOCUMENT) private readonly document: Document,
     @Inject(PLATFORM_ID) private readonly platformId: object,
   ) {
@@ -113,8 +116,16 @@ export class FileViewerComponent implements OnDestroy {
     return this.mimeType.startsWith('image/') || /\.(avif|bmp|gif|jpe?g|png|svg|webp)$/i.test(this.pathWithoutQuery);
   }
 
+  get isHtml(): boolean {
+    return this.mimeType === 'text/html' || /\.html?$/i.test(this.pathWithoutQuery);
+  }
+
+  get safeHtmlPreviewUrl(): SafeResourceUrl | null {
+    return this.isHtml ? this.sanitizer.bypassSecurityTrustResourceUrl(this.fileUrl) : null;
+  }
+
   get canPreview(): boolean {
-    return this.isPdf || this.isImage;
+    return this.isPdf || this.isImage || this.isHtml;
   }
 
   get fileTypeLabel(): string {
@@ -224,6 +235,8 @@ export class FileViewerComponent implements OnDestroy {
         : 'Print dialog opened.';
       if (this.isPdf) {
         this.pdfViewer.print();
+      } else if (this.isHtml) {
+        this.htmlFrame?.nativeElement.contentWindow?.print();
       }
     });
   }

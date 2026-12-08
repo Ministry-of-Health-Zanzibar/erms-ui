@@ -181,11 +181,12 @@
   font-size: 1rem;
 }
 
-.profile-hospital > span {
+.profile-hospital__details {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 0.15rem;
+  flex: 1;
+  gap: 0.35rem;
 }
 
 .profile-hospital strong {
@@ -194,11 +195,58 @@
   line-height: 1.35;
 }
 
+.profile-hospital__role {
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.profile-hospital__request {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem;
+  border: 1px solid var(--rms-border);
+  border-radius: var(--rms-control-radius);
+  background: var(--rms-surface);
+}
+
 .profile-hospital small,
 .profile-summary-empty {
   color: var(--rms-text-muted);
   font-size: 0.7rem;
   line-height: 1.45;
+}
+
+.profile-request {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.65rem;
+  border: 1px solid var(--rms-border);
+  border-radius: var(--rms-control-radius);
+  background: var(--rms-surface-subtle);
+}
+
+.profile-request > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.profile-request__status {
+  width: fit-content;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  color: var(--rms-text-muted);
+  background: var(--rms-surface);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.profile-request__status[data-status='approved'] {
+  color: var(--rms-button-success-outline);
+}
+
+.profile-request__status[data-status='rejected'] {
+  color: var(--rms-button-danger-outline);
 }
 
 .profile-access-note {

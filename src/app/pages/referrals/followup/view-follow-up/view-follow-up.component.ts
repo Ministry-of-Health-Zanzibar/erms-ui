@@ -185,7 +185,6 @@ export class ViewFollowUpComponent implements OnInit {
     config.data = {
       referral_id,
       outcome,
-      requestDgApproval: this.permission.isHospitalDoctor(),
     };
 
     const dialogRef = this.dialog.open(AddFollowUpComponent, config);
@@ -227,8 +226,8 @@ export class ViewFollowUpComponent implements OnInit {
       return false;
     }
 
-    const approvedForHospitalUser = !this.permission.isHospitalDoctor()
-      || letter?.dg_approval_status === 'confirmed';
+    const printableForHospitalUser = !this.permission.isHospitalDoctor()
+      || ['confirmed', 'not_required'].includes(letter?.dg_approval_status);
 
     if (this.permission.isHospitalDoctor()
       && this.isAbroadTransferredFollowUp(letter)
@@ -236,7 +235,7 @@ export class ViewFollowUpComponent implements OnInit {
       return false;
     }
 
-    return approvedForHospitalUser
+    return printableForHospitalUser
       && !!letter?.letter_id && (letter.outcome === 'Follow-up'
       || (letter.outcome === 'Transferred' && !!letter.transfer_letter?.referral_id));
   }
@@ -259,7 +258,7 @@ export class ViewFollowUpComponent implements OnInit {
 
   canManageFlightInformation(letter: any): boolean {
     return this.permission.isHospitalDoctor()
-      && letter?.dg_approval_status === 'confirmed'
+      && ['confirmed', 'not_required'].includes(letter?.dg_approval_status)
       && this.isAbroadTransferredFollowUp(letter)
       && !!letter?.transfer_letter?.referral_id;
   }
@@ -317,8 +316,8 @@ export class ViewFollowUpComponent implements OnInit {
       return 'This request was returned by the DG. Review the conversation before submitting again.';
     }
 
-    if (this.permission.isHospitalDoctor() && letter?.dg_approval_status !== 'confirmed') {
-      return 'Waiting for DG confirmation before printing';
+    if (this.permission.isHospitalDoctor() && !['confirmed', 'not_required'].includes(letter?.dg_approval_status)) {
+      return 'The follow-up letter is not available for printing';
     }
 
     if (letter?.outcome === 'Transferred') {
@@ -352,7 +351,27 @@ export class ViewFollowUpComponent implements OnInit {
 
   get canCreateFollowUpActions(): boolean {
     return this.permission.isHospitalDoctor()
-      || this.permission.parmissionMatched(['Create FollowUp']);
+      || this.permission.parmissionMatched(['Create FollowUp'])
+      || (this.isTelemedicineCoordinator && this.isTelemedicineLinked);
+  }
+
+  get isTelemedicineLinked(): boolean {
+    return this.follow?.telemedicine_linked === true
+      || this.follow?.referrals?.some((item: any) => item?.telemedicine_linked === true) === true;
+  }
+
+  get isTelemedicineCoordinator(): boolean {
+    if (this.permission.hasAnyStoredRole(['ROLE TELEMEDICINE COORDINATOR', 'ROLE ADMIN', 'ROLE SUPER ADMIN', 'ROLE SUPERADMIN'])) {
+      return true;
+    }
+
+    try {
+      const stored = JSON.parse(localStorage.getItem('hospital_info') || '[]');
+      const assignments = Array.isArray(stored) ? stored : [stored];
+      return assignments.some((assignment: any) => String(assignment?.hospital_role || '').toLowerCase().includes('coordinator'));
+    } catch {
+      return false;
+    }
   }
 
   get canSubmitFollowUpRequest(): boolean {

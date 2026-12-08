@@ -2,7 +2,7 @@ import { FormFieldDirective } from '@shared/ui';
 import { SearchableSelectDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
@@ -25,6 +25,7 @@ import { PageHeaderComponent, SectionCardComponent, TextInputComponent } from '@
     SearchableSelectDirective,
     CommonModule,
     ReactiveFormsModule,
+    FormsModule,
     MatButtonModule,
     MatDatepickerModule,
     MatNativeDateModule,
@@ -58,8 +59,13 @@ export class TalentProfileComponent implements OnInit {
   profile: any = null;
   roles: string[] = [];
   hospitals: any[] = [];
+  hospitalRoles: any[] = [];
+  hospitalOptions: any[] = [];
+  hospitalChangeRequests: any[] = [];
   loading = true;
   saving = false;
+  savingHospitalRoleId: number | null = null;
+  requestingHospitalId: number | null = null;
   loadError = false;
 
   constructor(
@@ -79,6 +85,8 @@ export class TalentProfileComponent implements OnInit {
       next: response => {
         this.applyProfile(this.profileFromResponse(response));
         this.loading = false;
+        this.syncStoredHospitalInfo();
+        this.loadHospitalAccessOptions();
       },
       error: error => {
         this.loading = false;
@@ -127,6 +135,96 @@ export class TalentProfileComponent implements OnInit {
     if (this.profile) {
       this.applyProfile(this.profile);
     }
+  }
+
+  saveHospitalRole(hospital: any, hospitalRoleId: number): void {
+    if (Number(hospital.hospital_role_id) === Number(hospitalRoleId) || this.savingHospitalRoleId !== null) {
+      return;
+    }
+
+    this.savingHospitalRoleId = Number(hospital.hospital_id);
+    this.userService.updateMyHospitalRole({
+      hospital_id: Number(hospital.hospital_id),
+      hospital_role_id: Number(hospitalRoleId),
+    }).pipe(finalize(() => this.savingHospitalRoleId = null)).subscribe({
+      next: response => {
+        hospital.hospital_role_id = Number(response.data.hospital_role_id);
+        hospital.hospital_role = response.data.hospital_role;
+        this.syncStoredHospitalInfo();
+        this.uiFeedback.toast('Hospital role updated successfully.', 'success');
+      },
+      error: error => this.uiFeedback.error(
+        'Unable to update hospital role',
+        getApiErrorMessage(error, 'Your hospital role could not be updated.'),
+      ),
+    });
+  }
+
+  requestHospitalChange(hospital: any): void {
+    const requestedHospitalId = Number(hospital.requestedHospitalId);
+    const reason = String(hospital.requestReason || '').trim();
+    if (!requestedHospitalId || !reason || this.requestingHospitalId !== null) {
+      return;
+    }
+
+    this.requestingHospitalId = Number(hospital.hospital_id);
+    this.userService.requestHospitalChange({
+      current_hospital_id: Number(hospital.hospital_id),
+      requested_hospital_id: requestedHospitalId,
+      reason,
+    }).pipe(finalize(() => this.requestingHospitalId = null)).subscribe({
+      next: response => {
+        this.hospitalChangeRequests = [response.data, ...this.hospitalChangeRequests];
+        hospital.requestOpen = false;
+        hospital.requestedHospitalId = null;
+        hospital.requestReason = '';
+        this.uiFeedback.toast('Hospital change request submitted.', 'success');
+      },
+      error: error => this.uiFeedback.error(
+        'Unable to request hospital change',
+        getApiErrorMessage(error, 'Your hospital change request could not be submitted.'),
+      ),
+    });
+  }
+
+  canRequestHospital(hospital: any, option: any): boolean {
+    return Number(hospital.hospital_id) !== Number(option.hospital_id)
+      && !this.hospitals.some(assigned => Number(assigned.hospital_id) === Number(option.hospital_id));
+  }
+
+  hasPendingHospitalRequest(hospitalId: number): boolean {
+    return this.hospitalChangeRequests.some(request =>
+      Number(request.current_hospital_id) === Number(hospitalId) && request.status === 'pending',
+    );
+  }
+
+  private loadHospitalAccessOptions(): void {
+    this.userService.getHospitalRoles().subscribe({
+      next: response => this.hospitalRoles = response.data || [],
+      error: error => this.uiFeedback.error('Unable to load hospital roles', getApiErrorMessage(error, 'Hospital roles could not be loaded.')),
+    });
+    this.userService.getHospitalOptions().subscribe({
+      next: response => this.hospitalOptions = response.data || [],
+      error: error => this.uiFeedback.error('Unable to load hospitals', getApiErrorMessage(error, 'Hospital options could not be loaded.')),
+    });
+    this.userService.getMyHospitalChangeRequests().subscribe({
+      next: response => this.hospitalChangeRequests = response.data || [],
+      error: error => this.uiFeedback.error('Unable to load requests', getApiErrorMessage(error, 'Hospital change requests could not be loaded.')),
+    });
+  }
+
+  private syncStoredHospitalInfo(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const hospitalInfo = this.hospitals.map(hospital => ({
+      hospital_id: hospital.hospital_id,
+      hospital_name: hospital.hospital_name,
+      hospital_role: hospital.hospital_role,
+    }));
+    localStorage.setItem('hospital_info', JSON.stringify(hospitalInfo));
+    window.dispatchEvent(new CustomEvent('hospital-info-updated', { detail: hospitalInfo }));
   }
 
   get displayName(): string {

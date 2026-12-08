@@ -165,7 +165,7 @@
     <div class="profile-side-column">
       <app-section-card
         title="Account access"
-        description="Your role and hospital access are managed by authorized administrators."
+        description="Update your hospital role directly or request a hospital change."
         icon="admin_panel_settings"
       >
         <div class="profile-identity">
@@ -177,7 +177,7 @@
         </div>
 
         <div class="profile-summary-group">
-          <span class="profile-summary-label">Roles</span>
+          <span class="profile-summary-label">System access roles</span>
           <div *ngIf="roles.length" class="profile-chip-list">
             <span *ngFor="let role of roles" class="profile-chip">{{ role }}</span>
           </div>
@@ -185,22 +185,91 @@
         </div>
 
         <div class="profile-summary-group">
-          <span class="profile-summary-label">Hospital access</span>
+          <span class="profile-summary-label">Hospital assignments</span>
           <div *ngIf="hospitals.length" class="profile-hospital-list">
             <div *ngFor="let hospital of hospitals" class="profile-hospital">
               <mat-icon aria-hidden="true">local_hospital</mat-icon>
-              <span>
+              <div class="profile-hospital__details">
                 <strong>{{ hospital.hospital_name }}</strong>
-                <small>{{ hospital.hospital_role || 'Assigned hospital' }}</small>
-              </span>
+                <mat-form-field appFormField appearance="outline" class="profile-hospital__role">
+                  <mat-label>Hospital role</mat-label>
+                  <mat-select
+                    appSearchableSelect
+                    [value]="hospital.hospital_role_id"
+                    (selectionChange)="saveHospitalRole(hospital, $event.value)"
+                    [disabled]="savingHospitalRoleId !== null"
+                  >
+                    <mat-option *ngFor="let role of hospitalRoles" [value]="role.id">{{ role.name }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <span *ngIf="hasPendingHospitalRequest(hospital.hospital_id)" class="profile-summary-empty">
+                  A hospital change request is pending administrator review.
+                </span>
+                <button
+                  *ngIf="!hasPendingHospitalRequest(hospital.hospital_id)"
+                  mat-button
+                  type="button"
+                  (click)="hospital.requestOpen = !hospital.requestOpen"
+                >
+                  Request hospital change
+                </button>
+                <div *ngIf="hospital.requestOpen" class="profile-hospital__request">
+                  <mat-form-field appFormField appearance="outline" class="w-full">
+                    <mat-label>Requested hospital</mat-label>
+                    <mat-select [(ngModel)]="hospital.requestedHospitalId" [ngModelOptions]="{ standalone: true }">
+                      <mat-option
+                        *ngFor="let option of hospitalOptions"
+                        [value]="option.hospital_id"
+                        [disabled]="!canRequestHospital(hospital, option)"
+                      >
+                        {{ option.hospital_name }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-form-field appFormField appearance="outline" class="w-full">
+                    <mat-label>Reason</mat-label>
+                    <textarea
+                      matInput
+                      rows="3"
+                      maxlength="2000"
+                      [(ngModel)]="hospital.requestReason"
+                      [ngModelOptions]="{ standalone: true }"
+                    ></textarea>
+                  </mat-form-field>
+                  <div class="flex justify-end gap-2">
+                    <button mat-button type="button" (click)="hospital.requestOpen = false">Cancel</button>
+                    <button
+                      mat-flat-button
+                      color="primary"
+                      type="button"
+                      (click)="requestHospitalChange(hospital)"
+                      [disabled]="requestingHospitalId !== null || !hospital.requestedHospitalId || !hospital.requestReason?.trim()"
+                    >
+                      {{ requestingHospitalId === hospital.hospital_id ? 'Submitting…' : 'Submit request' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           <span *ngIf="!hospitals.length" class="profile-summary-empty">No hospital assignment recorded.</span>
         </div>
 
+        <div *ngIf="hospitalChangeRequests.length" class="profile-summary-group">
+          <span class="profile-summary-label">Hospital change requests</span>
+          <div *ngFor="let request of hospitalChangeRequests" class="profile-request">
+            <div>
+              <strong>{{ request.current_hospital_name }} → {{ request.requested_hospital_name }}</strong>
+              <small>{{ request.reason }}</small>
+            </div>
+            <span class="profile-request__status" [attr.data-status]="request.status">{{ request.status }}</span>
+            <small *ngIf="request.review_note">{{ request.review_note }}</small>
+          </div>
+        </div>
+
         <div class="profile-access-note">
           <mat-icon aria-hidden="true">lock</mat-icon>
-          <span>Permissions, roles, and hospital assignments cannot be changed from this page.</span>
+          <span>Hospital role changes apply immediately. Hospital changes take effect after administrator approval.</span>
         </div>
       </app-section-card>
     </div>

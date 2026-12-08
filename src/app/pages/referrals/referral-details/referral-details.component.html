@@ -49,6 +49,9 @@
     <div *ngIf="referral.case_link_resolved === false" class="description-block" role="alert">
       This referral has no verified case link. Ask an administrator to review the link before making a case decision.
     </div>
+    <app-telemedicine-results-card
+      [patientHistoryId]="history?.patient_histories_id || referral?.history_id"
+    />
     <div class="history-top-grid">
       <section class="record-card status-card referral-status-card" aria-labelledby="referral-status-heading">
         <div class="card-header">

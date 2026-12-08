@@ -30,7 +30,7 @@
       </button>
 
       <button
-        *ngIf="medicalHistory?.status === 'pending'"
+        *ngIf="medicalHistory?.status === 'pending' && !telemedicineBlocksDgForward"
         mat-raised-button
         color="primary"
         type="button"
@@ -56,7 +56,7 @@
       </button>
 
       <button
-        *ngIf="medicalHistory?.status === 'requested' && canRouteTelemedicine"
+        *ngIf="canRouteTelemedicine && !hasTelemedicineRequest"
         mat-raised-button
         type="button"
         class="workflow-button workflow-button--telemedicine"
@@ -67,17 +67,50 @@
         <span>Request Telemedicine</span>
       </button>
 
+      <a
+        *ngIf="canViewTelemedicine && hasTelemedicineRequest"
+        mat-stroked-button
+        class="workflow-button"
+        [routerLink]="['/pages/telemedicine']"
+        [queryParams]="{ patient_histories_id: medicalHistory.patient_histories_id }"
+      >
+        <mat-icon aria-hidden="true">video_call</mat-icon>
+        <span>Telemedicine Results and Queue</span>
+      </a>
+
+      <button
+        *ngIf="canStartHospitalFollowUp"
+        mat-raised-button
+        type="button"
+        class="workflow-button workflow-button--telemedicine"
+        (click)="openTelemedicineRoutingDialog('hospital_follow_up')"
+        [disabled]="loading"
+      >
+        <mat-icon aria-hidden="true">medical_services</mat-icon>
+        <span>Record Hospital Follow-up</span>
+      </button>
+
+      <a
+        *ngIf="canStartHospitalFollowUp"
+        mat-stroked-button
+        class="workflow-button"
+        routerLink="/pages/telemedicine"
+      >
+        <mat-icon aria-hidden="true">assignment</mat-icon>
+        <span>Coordinator Queue</span>
+      </a>
+
       <div
-        *ngIf="medicalHistory?.status === 'requested' && telemedicineBlocksDgForward"
+        *ngIf="telemedicineBlocksDgForward"
         class="telemedicine-workflow-note"
         role="status"
       >
         <mat-icon aria-hidden="true">pending_actions</mat-icon>
-        <span>Telemedicine report pending. Review it before forwarding to the DG.</span>
+        <span>The telemedicine result is pending. This patient history cannot advance until the coordinator releases the result.</span>
       </div>
 
       <button
-        *ngIf="medicalHistory?.status === 'approved'"
+        *ngIf="medicalHistory?.status === 'approved' && !telemedicineBlocksDgForward"
         mat-raised-button
         color="primary"
         type="button"
@@ -94,6 +127,11 @@
   </header>
 
   <main class="history-content">
+    <app-telemedicine-results-card
+      *ngIf="canViewTelemedicine && hasTelemedicineRequest"
+      [patientHistoryId]="medicalHistory.patient_histories_id"
+    />
+
     <div class="history-top-grid">
       <section class="record-card status-card" aria-labelledby="hospital-status-heading">
         <div class="card-header">

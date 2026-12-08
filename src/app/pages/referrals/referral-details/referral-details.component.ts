@@ -23,6 +23,7 @@ import { combineLatest } from 'rxjs';
 import { getApiErrorMessage } from '@shared/utils/api-error';
 import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
 import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../services/letters/letter-documents.service';
+import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicine-results-card.component';
 
 @Component({
   selector: 'app-referral-details',
@@ -43,6 +44,7 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
     MatIconModule,
     MatTooltipModule,
     FlightInformationDialogComponent,
+    TelemedicineResultsCardComponent,
   ],
   templateUrl: './referral-details.component.html',
   styleUrl: './referral-details.component.scss',

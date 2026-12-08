@@ -8,7 +8,6 @@
 
   <div class="ui-form-dialog__body">
   <form [formGroup]="assignForm">
-    <!-- Hospital Dropdown -->
     <div class="overflow-x-auto mb-4">
       <mat-form-field appFormField appearance="outline" class="w-full">
         <mat-label>Hospital</mat-label>
@@ -23,29 +22,87 @@
       </mat-form-field>
     </div>
 
-    <!-- Role Dropdown -->
     <div class="overflow-x-auto mb-4">
       <mat-form-field appFormField appearance="outline" class="w-full">
-        <mat-label>Select Role</mat-label>
-        <mat-select appSearchableSelect formControlName="role">
-          <mat-option *ngFor="let role of roles" [value]="role">
-            {{ role }}
+        <mat-label>Hospital role</mat-label>
+        <input
+          matInput
+          formControlName="role"
+          [matAutocomplete]="roleAutocomplete"
+          (input)="onRoleTyped()"
+          maxlength="255"
+          placeholder="Search or type a role"
+        />
+        <mat-autocomplete
+          #roleAutocomplete="matAutocomplete"
+          [displayWith]="displayRole"
+          (optionSelected)="selectRole($event.option.value)"
+        >
+          <mat-option *ngFor="let role of filteredRoles" [value]="role">
+            {{ role.name }}
           </mat-option>
-        </mat-select>
+          <mat-option *ngIf="canOfferNewRole" [value]="{ name: roleName.trim(), create: true }">
+            Create “{{ roleName.trim() }}”
+          </mat-option>
+        </mat-autocomplete>
         <mat-error *ngIf="assignForm.get('role')?.hasError('required')">
           Role is required
         </mat-error>
       </mat-form-field>
+      <p *ngIf="roleError" class="mt-1 text-sm text-red-600" role="alert">{{ roleError }}</p>
+      <p *ngIf="hasExactRoleMatch && selectedRoleId === null && !roleError" class="mt-1 text-sm text-neutral-600">
+        This role already exists. Select it from the list.
+      </p>
     </div>
 
     <!-- Buttons -->
     <div class="flex justify-end gap-2 mt-4">
       <button type="button" mat-stroked-button color="warn" (click)="close()">Cancel</button>
-      <button type="submit" mat-raised-button color="primary" (click)="submit()" [disabled]="loading || assignForm.invalid">
+      <button type="submit" mat-raised-button color="primary" (click)="submit()" [disabled]="loading || !canSubmitAssignment">
         {{ loading ? 'Assigning…' : 'Assign' }}
       </button>
     </div>
   </form>
+
+  <section *ngIf="assignments.length" class="mt-6 border-t pt-5">
+    <h3 class="mb-3 text-base font-semibold">Current hospital assignments</h3>
+    <div *ngFor="let assignment of assignments" class="mb-3 rounded-lg border p-3">
+      <ng-container *ngIf="editingAssignment?.hospital_id !== assignment.hospital_id; else editAssignmentForm">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <strong>{{ assignment.hospital_name }}</strong>
+            <p class="text-sm text-neutral-600">{{ assignment.hospital_role || 'Role not set' }}</p>
+          </div>
+          <button mat-stroked-button type="button" (click)="beginEditAssignment(assignment)">Change</button>
+        </div>
+      </ng-container>
+
+      <ng-template #editAssignmentForm>
+        <div class="grid gap-3 md:grid-cols-2">
+          <mat-form-field appFormField appearance="outline" class="w-full">
+            <mat-label>Hospital</mat-label>
+            <mat-select [value]="editHospitalId" (selectionChange)="editHospitalId = $event.value">
+              <mat-option *ngFor="let hospital of hospitals" [value]="hospital.hospital_id">
+                {{ hospital.hospital_name }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appFormField appearance="outline" class="w-full">
+            <mat-label>Hospital role</mat-label>
+            <mat-select [value]="editRoleId" (selectionChange)="editRoleId = $event.value">
+              <mat-option *ngFor="let role of roles" [value]="role.id">{{ role.name }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button mat-button type="button" (click)="cancelEditAssignment()">Cancel</button>
+          <button mat-flat-button color="primary" type="button" (click)="saveAssignment()" [disabled]="loading || !editHospitalId || !editRoleId">
+            Save assignment
+          </button>
+        </div>
+      </ng-template>
+    </div>
+  </section>
   </div>
 
   <!-- Loading Spinner -->

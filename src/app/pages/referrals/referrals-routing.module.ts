@@ -23,6 +23,13 @@ const routes: Routes = [
 
   },
   {
+    path: 'telemedicine-follow-ups',
+    loadComponent: () =>
+      import('./followup/searchfollow-up/searchfollow-up.component').then(
+        (c) => c.SearchfollowUpComponent
+      ),
+  },
+  {
     path:'viewbillbyhospital/:id',
     loadComponent: () =>
       import('./bill/viewbillbyhospital/viewbillbyhospital.component').then(

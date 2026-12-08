@@ -175,15 +175,18 @@
                 class="board-action-button board-action-button--primary"
                 (click)="openMedicalHistory(patient)"
                 [disabled]="
+                  isTelemedicinePending(patient) ||
                   patient.latest_history?.status === 'confirmed' ||
                   patient.latest_history?.status === 'boarded_out' ||
                   patient.latest_history?.status === 'rejected'
                 "
                 [matTooltip]="
-                  patient.latest_history?.status === 'requested' ||
-                  patient.latest_history?.status === 'approved'
-                    ? 'Edit Medical History'
-                    : 'Add Medical History'
+                  isTelemedicinePending(patient)
+                    ? 'The telemedicine result must be released before forwarding this history'
+                    : (patient.latest_history?.status === 'requested' ||
+                      patient.latest_history?.status === 'approved'
+                        ? 'Edit Medical History'
+                        : 'Add Medical History')
                 "
               >
                 <mat-icon>
@@ -205,6 +208,17 @@
                 matTooltip="View conversation"
               >
                 <mat-icon>chat</mat-icon>
+              </button>
+
+              <button
+                *ngIf="patient.latest_history?.patient_histories_id"
+                mat-icon-button
+                type="button"
+                class="board-action-button"
+                (click)="openPatientHistoryWorkflow(patient)"
+                matTooltip="Request telemedicine or view its result"
+              >
+                <mat-icon>video_call</mat-icon>
               </button>
             </div>
           </td>

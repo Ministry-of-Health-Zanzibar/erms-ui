@@ -1,0 +1,64 @@
+<section *ngIf="visible" class="telemedicine-result-card" aria-labelledby="telemedicine-result-heading">
+  <div class="telemedicine-result-card__header">
+    <div class="telemedicine-result-card__title">
+      <span class="telemedicine-result-card__icon" aria-hidden="true">
+        <mat-icon>video_call</mat-icon>
+      </span>
+      <div>
+        <span class="telemedicine-result-card__eyebrow">Patient history consultation</span>
+        <h2 id="telemedicine-result-heading">Telemedicine Results</h2>
+      </div>
+    </div>
+    <span *ngIf="request" class="telemedicine-result-card__status">
+      {{ statusLabel(request.status) }}
+    </span>
+    <button mat-button type="button" (click)="refresh()" [disabled]="load.loading" aria-label="Refresh telemedicine result">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </div>
+
+  <div *ngIf="load.loading" class="telemedicine-result-card__message" role="status">
+    Loading telemedicine results…
+  </div>
+  <div *ngIf="load.error && !load.loading" class="telemedicine-result-card__message telemedicine-result-card__message--error" role="alert">
+    {{ load.error }}
+  </div>
+
+  <ng-container *ngIf="request && !load.loading">
+    <div class="telemedicine-result-card__details">
+      <div>
+        <span>Request</span>
+        <strong>{{ request.reference || 'Telemedicine request' }}</strong>
+      </div>
+      <div *ngIf="appointmentDate">
+        <span>Appointment</span>
+        <strong>{{ appointmentDate | date:'dd MMM yyyy, HH:mm' }}</strong>
+      </div>
+      <div *ngIf="report?.recorded_at">
+        <span>Result uploaded</span>
+        <strong>{{ report.recorded_at | date:'dd MMM yyyy, HH:mm' }}</strong>
+      </div>
+    </div>
+
+    <div *ngIf="report?.report_text" class="telemedicine-result-card__summary">
+      <span>Result summary</span>
+      <p>{{ report.report_text }}</p>
+    </div>
+
+    <div *ngIf="report?.file_url || report?.fileUrl" class="telemedicine-result-card__file">
+      <div>
+        <mat-icon aria-hidden="true">description</mat-icon>
+        <span>{{ report.original_name || 'Telemedicine result document' }}</span>
+      </div>
+      <button mat-stroked-button type="button" (click)="openReportFile()">
+        <mat-icon>visibility</mat-icon>
+        View result
+      </button>
+    </div>
+
+    <p *ngIf="!report?.report_text && !report?.file_url && !report?.fileUrl" class="telemedicine-result-card__message">
+      The coordinator has not uploaded the telemedicine result yet.
+    </p>
+  </ng-container>
+</section>

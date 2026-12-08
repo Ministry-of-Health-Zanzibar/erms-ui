@@ -96,6 +96,12 @@ export class HeaderComponent implements OnInit, OnDestroy {
   hospitalInfo: any[] = [];
   hospitalName: string = '';
   hospitalRole: string = '';
+  private readonly hospitalInfoUpdatedListener = (event: Event): void => {
+    const hospitalInfo = (event as CustomEvent<any[]>).detail;
+    this.hospitalInfo = Array.isArray(hospitalInfo) ? hospitalInfo : [];
+    this.hospitalName = this.hospitalInfo[0]?.hospital_name || '';
+    this.hospitalRole = this.hospitalInfo[0]?.hospital_role || '';
+  };
 
   unreadCount: number = 0;
   notificationsList: any[] = [];
@@ -116,6 +122,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
     this.role = localStorage.getItem('roles');
 
     if (typeof window !== 'undefined') {
+      window.addEventListener('hospital-info-updated', this.hospitalInfoUpdatedListener);
       this.sidebarMediaQuery = window.matchMedia('(max-width: 1023px)');
       this.sidebarHidden = this.sidebarMediaQuery.matches;
 
@@ -206,5 +213,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
     }
 
     this.sidebarMediaQuery?.removeEventListener('change', this.sidebarMediaQueryListener);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('hospital-info-updated', this.hospitalInfoUpdatedListener);
+    }
   }
 }
