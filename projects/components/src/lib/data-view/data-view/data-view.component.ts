@@ -28,6 +28,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
 import { EmrSkeletonModule } from '../../skeleton';
 import { NgComponentOutlet } from '@angular/common';
+import { configureTableSearch } from '../table-search';
 
 @Component({
   selector: 'emr-data-view',
@@ -92,6 +93,7 @@ export class DataViewComponent<T> implements OnInit {
   });
   dataSource = computed((): MatTableDataSource<T> => {
     const dataSource = new MatTableDataSource<T>(this.data());
+    configureTableSearch(dataSource);
 
     if (this.paginator()) {
       dataSource.paginator = this.paginator() as MatPaginator;

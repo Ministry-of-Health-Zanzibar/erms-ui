@@ -132,17 +132,10 @@ export class ReferralrangereportComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Fix: Improve search filter to work across all columns
   ngOnInit(): void {
     this.configForm();
-    this.dataSource.filterPredicate = (data: any, filter: string) => {
-      return Object.values(data).some((value) =>
-        String(value).toLowerCase().includes(filter)
-      );
-    };
   }
 
-  // Fix: Override default search functionality
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value.trim().toLowerCase();
     this.dataSource.filter = filterValue;

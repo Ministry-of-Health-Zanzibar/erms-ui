@@ -1,6 +1,7 @@
 import { AfterContentInit, ChangeDetectionStrategy, Component, ContentChild, Input } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
+import { configureTableSearch } from '@elementar/components';
 
 @Component({
   selector: 'app-report-table',
@@ -15,6 +16,8 @@ export class ReportTableComponent implements AfterContentInit {
   @ContentChild(MatPaginator) private paginator?: MatPaginator;
 
   ngAfterContentInit(): void {
+    configureTableSearch(this.dataSource);
+
     if (this.dataSource && this.paginator) {
       this.dataSource.paginator = this.paginator;
     }

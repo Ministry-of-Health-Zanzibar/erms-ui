@@ -123,7 +123,6 @@ displayedColumns: string[] = [
 
   ngOnInit(): void {
     this.configForm();
-    this.configureTableFilter();
 
     this.getReasons();
     this.getReferralType();
@@ -149,47 +148,6 @@ displayedColumns: string[] = [
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
-  }
-
-  private configureTableFilter(): void {
-    this.dataSource.filterPredicate = (data: any, filter: string): boolean => {
-  
-      const searchableText = [
-        data.referral_id,
-        data.referral_number,
-  
-        data.patient_name,
-  
-        // FROM hospital
-        data.from_hospital_name,
-        data.from_hospital_address,
-  
-        // TO hospital
-        data.to_hospital_name,
-        data.to_hospital_address,
-  
-        data.insurance_provider_name,
-  
-        data.start_date,
-        data.end_date,
-  
-        data.created_at,
-  
-        // Referral reason
-        data.referral_reason_name,
-  
-        // Diagnoses
-        ...(data.board_diagnoses || []).flatMap((diagnosis: any) => [
-          diagnosis.diagnosis_code,
-          diagnosis.diagnosis_name
-        ])
-      ]
-        .filter(value => value !== null && value !== undefined)
-        .join(' ')
-        .toLowerCase();
-  
-      return searchableText.includes(filter);
-    };
   }
 
   configForm(): void {
