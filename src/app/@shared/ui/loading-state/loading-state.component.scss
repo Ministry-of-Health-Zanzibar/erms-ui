@@ -22,3 +22,42 @@
   font-size: 0.825rem;
   font-weight: 600;
 }
+
+.ui-loading-state__spinner {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--rms-button-primary-background, #2563eb);
+  animation: loading-turn 850ms linear infinite;
+}
+
+:host-context(html.dark) .ui-loading-state__spinner {
+  color: #93c5fd;
+}
+
+:host(.compact) {
+  .ui-loading-state {
+    min-height: 0;
+  }
+
+  .ui-loading-state__panel {
+    flex-direction: row;
+    gap: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.75rem;
+    color: var(--rms-text);
+  }
+
+  .ui-loading-state__spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+@keyframes loading-turn {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-loading-state__spinner { animation: none; }
+}

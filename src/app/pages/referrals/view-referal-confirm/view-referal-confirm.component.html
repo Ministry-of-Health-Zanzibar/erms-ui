@@ -165,3 +165,5 @@
     </app-section-card>
 
   </div>
+
+<router-outlet (deactivate)="$event.changed && getReferrals()" />

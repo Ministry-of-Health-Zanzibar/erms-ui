@@ -1,104 +1,57 @@
-:host {
-  display: block;
+:host,
+:host(.mat-mdc-dialog-component-host) {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
   color: var(--rms-text);
+  background: var(--rms-surface-subtle);
+  font-family: var(--rms-ui-font-family);
+  overflow-wrap: anywhere;
+}
+
+:host > app-table-region {
+  margin: auto 1rem;
 }
 
 .medical-history-page {
-  width: 100%;
-  min-height: 100%;
-  padding: clamp(1rem, 2.5vw, 2.5rem);
-  color: var(--rms-text);
-  background: var(--rms-surface-subtle);
+  --record-spacing: clamp(0.8rem, 1.6vw, 1.25rem);
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .history-hero {
-  position: relative;
-  display: flex;
-  min-height: 12rem;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem;
-  overflow: hidden;
-  padding: clamp(1.5rem, 4vw, 2.75rem);
-  border: 1px solid rgb(147 197 253 / 0.35);
-  border-radius: var(--rms-card-radius);
-  color: #ffffff;
-  background: linear-gradient(132deg, #0f3d6e 0%, #155e9b 54%, #2563eb 100%);
-  box-shadow: 0 14px 36px rgb(15 61 110 / 0.2);
-}
-
-.hero-copy,
-.hero-actions {
-  position: relative;
-  z-index: 1;
-}
-
-.hero-copy {
-  min-width: 0;
-}
-
-.hero-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.8rem;
-  color: rgb(219 234 254 / 0.88);
-  font-size: 0.72rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-}
-
-.hero-breadcrumb .mat-icon {
-  width: 1rem;
-  height: 1rem;
-  font-size: 1rem;
-}
-
-.hero-breadcrumb-separator {
-  opacity: 0.55;
-}
-
-.hero-copy h1 {
-  margin: 0;
-  color: #ffffff;
-  font-size: clamp(1.65rem, 4vw, 2.65rem);
-  font-weight: 780;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
-
-.hero-copy p {
-  margin: 0.65rem 0 0;
-  color: rgb(239 246 255 / 0.82);
-  font-size: clamp(0.82rem, 1.4vw, 1rem);
+  padding: 0.75rem var(--record-spacing);
+  border-bottom: 1px solid var(--rms-border);
+  background: var(--rms-surface);
 }
 
 .hero-actions {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }
 
 .record-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid rgb(255 255 255 / 0.22);
-  border-radius: 0.65rem;
-  color: rgb(239 246 255 / 0.9);
-  background: rgb(2 6 23 / 0.16);
-  font-size: 0.7rem;
+  gap: 0.4rem;
+  margin-right: auto;
+  color: var(--rms-text);
+  font-size: 0.8rem;
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .record-chip .mat-icon {
-  width: 0.95rem;
-  height: 0.95rem;
-  font-size: 0.95rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--rms-text-muted);
+  font-size: 1.1rem;
 }
 
 .conversation-button {
@@ -107,15 +60,16 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0 var(--rms-button-padding-inline) !important;
-  color: var(--rms-button-inverse-foreground) !important;
-  background: var(--rms-button-inverse-background) !important;
-  box-shadow: 0 7px 18px rgb(2 6 23 / 0.16);
-  font-size: 0.78rem;
-  font-weight: 750;
+  border: 1px solid var(--rms-border-strong) !important;
+  color: var(--rms-text) !important;
+  background: var(--rms-surface) !important;
+  box-shadow: none !important;
+  font-size: var(--rms-button-font-size);
+  font-weight: var(--rms-button-font-weight);
 }
 
 .conversation-button:hover {
-  background: var(--rms-button-inverse-hover) !important;
+  background: var(--rms-surface-muted) !important;
 }
 
 .conversation-button .mat-icon {
@@ -124,42 +78,25 @@
   font-size: 1rem;
 }
 
-.hero-decoration {
-  position: absolute;
-  z-index: 0;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.hero-decoration--one {
-  width: 18rem;
-  height: 18rem;
-  right: 14%;
-  top: -11rem;
-  background: rgb(255 255 255 / 0.06);
-}
-
-.hero-decoration--two {
-  width: 25rem;
-  height: 25rem;
-  right: -9rem;
-  bottom: -18rem;
-  background: rgb(255 255 255 / 0.04);
-}
-
 .history-content {
-  display: flex;
-  max-width: 112rem;
-  margin: 1.25rem auto 0;
-  flex-direction: column;
-  gap: 1.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--record-spacing);
+  padding: var(--record-spacing);
+}
+
+.history-content > app-telemedicine-results-card {
+  margin: 0;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .history-top-grid {
   display: grid;
-  grid-template-columns: minmax(19rem, 0.85fr) minmax(0, 1.15fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--record-spacing);
 }
 
 .record-card {
@@ -169,15 +106,16 @@
   border-radius: var(--rms-card-radius);
   color: var(--rms-text);
   background: var(--rms-surface);
-  box-shadow: 0 7px 22px var(--rms-shadow);
+  box-shadow: 0 2px 6px var(--rms-shadow);
 }
 
 .card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.15rem 1.25rem;
+  padding: 0.9rem 1.25rem;
   border-bottom: 1px solid var(--rms-border);
   background: linear-gradient(180deg, var(--rms-surface), var(--rms-surface-subtle));
 }
@@ -353,13 +291,11 @@
 
 .holder-display strong {
   display: block;
-  overflow: hidden;
   color: var(--rms-text);
   font-size: 0.86rem;
   font-weight: 750;
   line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .description-block {
@@ -456,13 +392,11 @@
 
 .info-value {
   display: block;
-  overflow: hidden;
   color: var(--rms-text);
   font-size: 0.79rem;
   font-weight: 750;
   line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .info-value--capitalize {
@@ -522,12 +456,10 @@
 
 .reason-panel strong {
   display: block;
-  overflow: hidden;
   color: var(--rms-text);
   font-size: 0.82rem;
   font-weight: 750;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .table-shell {
@@ -722,27 +654,20 @@
   border-radius: inherit;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .history-top-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 680px) {
-  .medical-history-page {
-    padding: 0.85rem;
+  .hero-actions .record-chip {
+    flex-basis: 100%;
+    margin-right: 0;
   }
 
-  .history-hero {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 1.35rem;
-  }
-
-  .hero-actions {
-    align-items: stretch;
-    flex-wrap: wrap;
+  .hero-actions .status-pill {
+    margin-left: 0;
   }
 
   .conversation-button {
@@ -780,6 +705,7 @@
 @media (max-width: 460px) {
   .hero-actions {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .record-chip {

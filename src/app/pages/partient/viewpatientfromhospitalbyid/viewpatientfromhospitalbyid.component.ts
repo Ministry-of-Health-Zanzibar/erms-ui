@@ -1,9 +1,13 @@
+import { HistoryDocumentsComponent } from '../history-documents.component';
+import { injectRecordChangeHandler } from '../../record-dialog-route';
+import { getApiErrorMessage } from '@shared/utils/api-error';
 import { TableLoad } from '@shared/utils/table-load';
-import { inject, Component, OnInit } from '@angular/core';
+import { inject, Component, DestroyRef, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef, MatDialogConfig } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { FeedbackService } from '@shared/services/feedback.service';
 import { ActivatedRoute } from '@angular/router';
@@ -12,12 +16,12 @@ import { PartientService } from '../../../services/partient/partient.service';
 import { environment } from '../../../../environments/environment.prod';
 import { AddmedicalhistoryComponent } from '../addmedicalhistory/addmedicalhistory.component';
 import { ForwarddialogComponent } from '../forwarddialog/forwarddialog.component';
-import { TelemedicineRoutingDialogComponent } from '../telemedicine-routing-dialog/telemedicine-routing-dialog.component';
+import { HistoryTelemedicineRequest } from '../telemedicine-routing-dialog/history-telemedicine-request';
 import { ConversationModalComponent } from '../../referrals/conversation-modal/conversation-modal.component';
 import { MkurugenziConversationComponent } from '../../referrals/mkurugenzi-conversation/mkurugenzi-conversation.component';
 import { ConversationService } from '../../../services/conversation.service';
 import { TelemedicineService } from '../../../services/telemedicine/telemedicine.service';
-import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
+import { FormHeaderComponent, TableRegionComponent, FileViewerComponent } from '@shared/ui';
 import { PermissionService } from '../../../services/authentication/permission.service';
 import { WorkflowUndoDialogComponent } from './workflow-undo-dialog.component';
 import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicine-results-card.component';
@@ -27,11 +31,16 @@ import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicin
   selector: 'app-viewpatientfromhospitalbyid',
   standalone: true,
   imports: [
+    FormHeaderComponent,
+    HistoryDocumentsComponent,
     TableRegionComponent,CommonModule, MatIconModule, MatButtonModule, RouterLink, TelemedicineResultsCardComponent],
   templateUrl: './viewpatientfromhospitalbyid.component.html',
   styleUrl: './viewpatientfromhospitalbyid.component.scss'
 })
 export class ViewpatientfromhospitalbyidComponent implements OnInit {
+  private readonly telemedicineForm = inject(HistoryTelemedicineRequest);
+  private readonly recordChanged = injectRecordChangeHandler();
+  readonly dialogRef = inject(MatDialogRef, { optional: true });
   readonly tableLoad = new TableLoad();
 
   refreshTable(): void {
@@ -58,20 +67,18 @@ export class ViewpatientfromhospitalbyidComponent implements OnInit {
     private http: HttpClient
   ) {}
 
-  ngOnInit(): void {
-  this.route.paramMap.subscribe((params) => {
-  const id = params.get('id');
-  // console.log('Route ID:', id);
-  if (id) {
-    this.fetchPatientHistory(+id);
-  }
-});
+  private readonly destroyRef = inject(DestroyRef);
 
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = params.get('id');
+      if (id) this.fetchPatientHistory(+id);
+    });
   }
 
   private fetchPatientHistory(id: number) {
     this.loading = true;
-    this.patientService.getPartientById(id).pipe(this.tableLoad.latest()).subscribe({
+    this.patientService.getPartientById(id).pipe(this.tableLoad.latest(), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response: any) => {
         this.loading = false;
         if (response?.data) {
@@ -158,7 +165,7 @@ export class ViewpatientfromhospitalbyidComponent implements OnInit {
     this.patientService.getWorkflowEvents(this.medicalHistory.patient_histories_id, {
       page: 1,
       per_page: 50,
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response: any) => {
         this.workflowEvents = response?.data || [];
         this.workflowLoading = false;
@@ -200,7 +207,7 @@ export class ViewpatientfromhospitalbyidComponent implements OnInit {
       data: event,
     });
 
-    dialogRef.afterClosed().subscribe((result: { reason: string } | undefined) => {
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result: { reason: string } | undefined) => {
       if (!result?.reason) {
         return;
       }
@@ -208,6 +215,7 @@ export class ViewpatientfromhospitalbyidComponent implements OnInit {
       this.workflowLoading = true;
       this.patientService.undoWorkflowEvent(event.id, result.reason).subscribe({
         next: () => {
+          this.recordChanged();
           this.uiFeedback.success(
             'Workflow transition undone',
             'The patient history and related records were restored.',
@@ -291,6 +299,7 @@ forwardStatus() {
 
       // ✅ FIXED: Check "success"
       if (res.success === true) {
+        this.recordChanged();
         this.uiFeedback.fire({
           title: 'Forwarded Successfully',
           text: res.message || 'Status updated.',
@@ -329,7 +338,7 @@ openForwardDialog() {
     disableClose: true
   });
 
-  dialogRef.afterClosed().subscribe(result => {
+  dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
     if (result) {
       this.forwardToRequestedStatus(result);
     }
@@ -337,52 +346,16 @@ openForwardDialog() {
 }
 
   openTelemedicineRoutingDialog(mode: 'patient_history_workflow' | 'hospital_follow_up' = 'patient_history_workflow'): void {
-  const dialogRef = this.dialog.open(TelemedicineRoutingDialogComponent, {
-    width: '520px',
-    maxWidth: 'calc(100vw - 32px)',
-    disableClose: true,
-    data: {
-      patientName: this.medicalHistory?.patient?.name,
-        mode,
-    },
-  });
-
-  dialogRef.afterClosed().subscribe((result) => {
-    if (result) {
-      this.createTelemedicineRequest(result);
-    }
-  });
+    this.telemedicineForm.open(this.medicalHistory, mode).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(payload => this.createTelemedicineRequest(payload));
 }
 
-private createTelemedicineRequest(data: {
-  telemedicine_reason?: string;
-  origin: 'patient_history_workflow' | 'hospital_follow_up';
-  hospital_report_text?: string;
-  next_appointment_date?: string;
-  hospital_report_file?: File | null;
-}): void {
-  const historyId = Number(this.medicalHistory?.patient_histories_id);
-  const patientId = Number(this.medicalHistory?.patient_id || this.medicalHistory?.patient?.patient_id);
-
-  if (!historyId || !patientId) {
-    this.uiFeedback.error('Telemedicine request failed', 'The patient history is missing a valid patient reference.');
-    return;
-  }
-
-  const payload = new FormData();
-  payload.append('origin', data.origin);
-  // Keep the request classification internally; users of this workflow do not choose a type.
-  payload.append('request_type', 'follow_up');
-  payload.append('patient_id', String(patientId));
-  payload.append('patient_histories_id', String(historyId));
-  if (data.telemedicine_reason) payload.append('reason', data.telemedicine_reason);
-  if (data.hospital_report_text) payload.append('hospital_report_text', data.hospital_report_text);
-  if (data.next_appointment_date) payload.append('next_appointment_date', data.next_appointment_date);
-  if (data.hospital_report_file) payload.append('hospital_report_file', data.hospital_report_file, data.hospital_report_file.name);
-
+private createTelemedicineRequest(payload: FormData): void {
   this.loading = true;
   this.telemedicineService.createRequest(payload).subscribe({
     next: (response: any) => {
+      this.recordChanged();
       this.loading = false;
       this.uiFeedback.success(
         'Telemedicine request submitted',
@@ -392,7 +365,7 @@ private createTelemedicineRequest(data: {
     },
     error: (error: any) => {
       this.loading = false;
-      const message = error?.error?.message || 'The telemedicine request could not be submitted.';
+      const message = getApiErrorMessage(error, 'The telemedicine request could not be submitted.');
       this.uiFeedback.error('Telemedicine request failed', message);
     },
   });
@@ -404,6 +377,7 @@ openViewEditDialog() {
 
   this.conversationService
     .getMkurugenziComments(patientHistoryId)
+    .pipe(takeUntilDestroyed(this.destroyRef))
     .subscribe((res: any) => {
 
       const dialogRef = this.dialog.open(ForwarddialogComponent, {
@@ -416,7 +390,7 @@ openViewEditDialog() {
         }
       });
 
-      dialogRef.afterClosed().subscribe(result => {
+      dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
         if (result) {
           this.forwardToRequestedStatus(result); // ✅ reuse + refresh inside
         }
@@ -438,6 +412,7 @@ forwardToRequestedStatus(data: any) {
 
   this.patientService.forwardToDG(patientHistoryId, data).subscribe({
     next: (res) => {
+      this.recordChanged();
       this.loading = false;
 
       this.uiFeedback.fire({
@@ -488,8 +463,9 @@ forwardToRequestedStatus(data: any) {
     config.data = patient;
 
     const dialogRef = this.dialog.open(AddmedicalhistoryComponent, config);
-    dialogRef.afterClosed().subscribe((result) => {
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
       if (result && result.success) {
+        this.recordChanged();
         this.uiFeedback.fire({
           title: 'Medical History Added',
           text: 'The patient medical history was saved successfully!',

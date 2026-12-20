@@ -1,28 +1,27 @@
-<div class="individual-report-page">
-  <app-page-header
-    title="Individual referral report"
-    description="Review the patient's referral, medical history, and payments."
-    icon="description"
+<app-form-header
+  title="Individual referral report"
+  description="Review the patient's referral, medical history, and payments."
+  icon="description"
+  [closable]="true"
+  closeLabel="Close report"
+  (closed)="dialogRef.close()"
+>
+  <button
+    uiFormHeaderActions
+    *ngIf="!isLoading && referral"
+    mat-stroked-button
+    class="report-download"
+    type="button"
+    [disabled]="isDownloading"
+    [attr.aria-label]="isDownloading ? 'Preparing PDF…' : 'Download report'"
+    (click)="downloadReport()"
   >
-    <div uiPageActions class="report-actions">
-      <a mat-stroked-button routerLink="/pages/config/referrals">
-        <mat-icon>arrow_back</mat-icon>
-        Back to referrals
-      </a>
-      <button
-        *ngIf="!isLoading && referral"
-        mat-flat-button
-        color="primary"
-        type="button"
-        [disabled]="isDownloading"
-        (click)="downloadReport()"
-      >
-        <mat-icon>{{ isDownloading ? 'hourglass_top' : 'download' }}</mat-icon>
-        {{ isDownloading ? 'Preparing PDF…' : 'Download report' }}
-      </button>
-    </div>
-  </app-page-header>
+    <mat-icon>{{ isDownloading ? 'hourglass_top' : 'download' }}</mat-icon>
+    <span>{{ isDownloading ? 'Preparing PDF…' : 'Download report' }}</span>
+  </button>
+</app-form-header>
 
+<div class="individual-report-page">
   <div *ngIf="downloadError" class="report-alert" role="alert">
     <mat-icon aria-hidden="true">error_outline</mat-icon>
     <span>{{ downloadError }}</span>

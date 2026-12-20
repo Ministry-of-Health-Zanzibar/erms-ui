@@ -165,25 +165,10 @@
   padding: 1.25rem;
 }
 
-.tracking-loading {
-  display: flex;
+app-loading-state.tracking-loading {
+  display: grid;
   min-height: 24rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 1.25rem;
-  color: var(--rms-text-muted);
-  font-size: 0.875rem;
-
-  mat-icon {
-    animation: tracking-loading-spin 1.2s linear infinite;
-  }
-}
-
-@keyframes tracking-loading-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  place-items: center;
 }
 
 .tracking-chart {

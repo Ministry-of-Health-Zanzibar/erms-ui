@@ -1,26 +1,30 @@
-import { FormFieldDirective } from '@shared/ui';
+import { TableLoad } from '@shared/utils/table-load';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { SearchableSelectDirective } from '@shared/ui';
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CommonModule, formatDate } from '@angular/common';
+import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subject, finalize, takeUntil } from 'rxjs';
-import { EmptyStateComponent, FileViewerComponent, FormHeaderComponent, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent } from '@shared/ui';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
+import { Subject, distinctUntilChanged, finalize, map, takeUntil } from 'rxjs';
+import { FormFieldDirective, SearchableSelectDirective, EmptyStateComponent, FileViewerComponent, FormHeaderComponent, LoadingStateComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent } from '@shared/ui';
 import { FeedbackService } from '@shared/services/feedback.service';
 import { getApiErrorMessage } from '@shared/utils/api-error';
 import { PermissionService } from '../../services/authentication/permission.service';
-import { TelemedicineService } from '../../services/telemedicine/telemedicine.service';
+import { TelemedicineHistory, TelemedicineService } from '../../services/telemedicine/telemedicine.service';
+
+type QueueAction = 'details' | 'schedule' | 'review' | 'report' | 'decision' | 'followUp';
 
 @Component({
   selector: 'app-telemedicine',
   standalone: true,
   imports: [
+    RouterOutlet,
     FormFieldDirective,
     MatFormFieldModule,
     MatInputModule,
@@ -29,6 +33,9 @@ import { TelemedicineService } from '../../services/telemedicine/telemedicine.se
     CommonModule,
     ReactiveFormsModule,
     MatButtonModule,
+    MatDialogModule,
+    MatPaginatorModule,
+    MatTooltipModule,
     MatIconModule,
     RouterLink,
     EmptyStateComponent,
@@ -53,18 +60,24 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
   coordinators: any[] = [];
   doctors: any[] = [];
   selectedFile: File | null = null;
-  loading = false;
+  @ViewChild('workflowDialog') private workflowDialog!: TemplateRef<unknown>;
+  private actionDialog?: MatDialogRef<unknown>;
+  caseHistory: TelemedicineHistory | null = null;
+  historyError = '';
+  loadingHistory = false;
+  loadingPdf = false;
+  readonly queue = new TableLoad();
+  page = 1;
+  pageSize = 25;
+  total = 0;
+  saving = false;
+  currentSchedule = '';
   loadingHospitals = false;
   loadingOptions = false;
-  errorMessage = '';
+  hospitalError = '';
   filterSearch = '';
   filterStatus = '';
   patientHistoryId: number | null = null;
-  activeScheduleId: number | null = null;
-  activeReviewId: number | null = null;
-  activeReportId: number | null = null;
-  activeDecisionId: number | null = null;
-
   readonly scheduleForm = this.formBuilder.group({
     hospital_id: [''],
     telemedicine_coordinator_id: [''],
@@ -139,64 +152,146 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (!this.allowed) return;
 
-    const historyId = Number(this.route.snapshot.queryParamMap.get('patient_histories_id'));
-    this.patientHistoryId = Number.isFinite(historyId) && historyId > 0 ? historyId : null;
-
-    this.loadRequests();
-    if (this.canSchedule) this.loadHospitals();
+    this.route.queryParamMap.pipe(
+      map(params => Number(params.get('patient_histories_id'))),
+      distinctUntilChanged(),
+      takeUntil(this.destroyed),
+    ).subscribe(historyId => {
+      this.patientHistoryId = Number.isFinite(historyId) && historyId > 0 ? historyId : null;
+      this.loadRequests(1);
+    });
   }
 
-  loadRequests(): void {
-    this.loading = true;
-    this.errorMessage = '';
+  loadRequests(page = this.page): void {
+    this.page = page;
     this.telemedicine.getRequests({
-      page: 1,
-      per_page: 50,
+      page,
+      per_page: this.pageSize,
       search: this.filterSearch,
       status: this.filterStatus,
       patient_histories_id: this.patientHistoryId || undefined,
     }).pipe(
+      this.queue.latest(),
       takeUntil(this.destroyed),
-      finalize(() => this.loading = false),
     ).subscribe({
-      next: (response) => this.requests = response?.data || [],
-      error: (error) => this.errorMessage = getApiErrorMessage(error, 'Unable to load the telemedicine work queue.'),
+      next: (response) => {
+        this.requests = response?.data || [];
+        this.total = response?.meta?.total ?? this.requests.length;
+      },
+      error: (error) => this.queue.error = getApiErrorMessage(error, 'Unable to load the telemedicine work queue.'),
     });
   }
 
   loadHospitals(): void {
+    this.hospitalError = '';
     this.loadingHospitals = true;
     this.telemedicine.getHospitals().pipe(
       takeUntil(this.destroyed),
       finalize(() => this.loadingHospitals = false),
     ).subscribe({
       next: (response) => this.hospitals = response?.data || [],
-      error: (error) => this.errorMessage = getApiErrorMessage(error, 'Unable to load eligible Zanzibar/internal hospitals.'),
+      error: (error) => this.hospitalError = getApiErrorMessage(error, 'Unable to load eligible Zanzibar/internal hospitals.'),
     });
   }
 
-  beginSchedule(request: any): void {
-    this.activeScheduleId = Number(request.telemedicine_request_id);
-    this.activeReviewId = null;
-    this.activeReportId = null;
-    this.activeDecisionId = null;
-    this.coordinators = [];
-    this.doctors = [];
-    this.scheduleForm.reset({ hospital_id: '', telemedicine_coordinator_id: '', assigned_doctor_id: '', scheduled_at: '' });
+  openAction(request: any, action: QueueAction): void {
+    const titles: Record<QueueAction, string> = {
+      details: 'Request details',
+      schedule: this.appointment(request) ? 'Reschedule appointment' : 'Schedule appointment',
+      review: 'Doctor appointment review',
+      report: request.latest_report ? 'Edit result' : this.isCoordinatorFlow(request) ? 'Telemedicine result' : 'Consultation report',
+      decision: 'Doctor’s clinical decision',
+      followUp: 'Telemedicine follow-up',
+    };
+    if (action === 'schedule') {
+      this.coordinators = [];
+      this.doctors = [];
+      const appointment = this.appointment(request);
+      this.currentSchedule = appointment?.scheduled_at
+        ? formatDate(appointment.scheduled_at, "yyyy-MM-dd'T'HH:mm", 'en-US', '+0300')
+        : '';
+      this.scheduleForm.reset({
+        hospital_id: String(appointment?.hospital_id ?? ''),
+        telemedicine_coordinator_id: String(appointment?.telemedicine_coordinator_id ?? ''),
+        assigned_doctor_id: String(appointment?.assigned_doctor_id ?? ''),
+        scheduled_at: this.currentSchedule,
+      });
+      if (!this.isCoordinatorFlow(request)) {
+        if (!this.hospitals.length) this.loadHospitals();
+        if (appointment?.hospital_id) this.onHospitalSelected(true);
+      }
+    } else if (action === 'review') {
+      this.reviewForm.reset({ decision: 'confirm', comments: '', scheduled_at: '' });
+    } else if (action === 'report') {
+      this.reportForm.reset({ report_text: request.latest_report?.report_text ?? '' });
+      this.selectedFile = null;
+    } else if (action === 'decision') {
+      this.decisionForm.reset({ decision: 'completed_in_zbr', comments: '', reason_id: '' });
+    }
+
+    this.actionDialog = this.dialog.open(this.workflowDialog, {
+      data: { request, action, title: titles[action] },
+      ariaLabel: titles[action],
+      width: action === 'schedule' && this.isCoordinatorFlow(request) ? '480px' : '760px',
+      maxWidth: 'calc(100vw - 2rem)',
+      maxHeight: '90vh',
+      autoFocus: 'first-heading',
+    });
+    this.caseHistory = null;
+    this.historyError = '';
+    if (action === 'details' && request.patient_histories_id && (this.isCoordinatorUser() || this.permission.isSuperAdmin())) {
+      this.loadCaseHistory(request.telemedicine_request_id);
+    }
+  }
+
+  loadCaseHistory(id: number): void {
+    this.loadingHistory = true;
+    this.historyError = '';
+    this.telemedicine.getCaseHistory(id).pipe(
+      takeUntil(this.actionDialog!.beforeClosed()),
+      finalize(() => this.loadingHistory = false),
+    ).subscribe({
+      next: response => this.caseHistory = response.data,
+      error: () => this.historyError = 'Unable to load this patient history.',
+    });
+  }
+
+  openCasePdf(id: number): void {
+    this.loadingPdf = true;
+    this.telemedicine.getCasePdf(id).pipe(
+      takeUntil(this.actionDialog!.beforeClosed()),
+      finalize(() => this.loadingPdf = false),
+    ).subscribe({
+      next: blob => this.viewDocument(blob, `telemedicine-${id}.pdf`),
+      error: error => this.feedback.error('Unable to open combined PDF', error.status === 422
+        ? 'Check the source documents for damaged or password-protected files.'
+        : 'The patient documents could not be loaded.'),
+    });
   }
 
   closeActions(): void {
-    this.activeScheduleId = null;
-    this.activeReviewId = null;
-    this.activeReportId = null;
-    this.activeDecisionId = null;
+    this.actionDialog?.close();
   }
 
-  onHospitalSelected(): void {
+  private setSaving(saving: boolean): void {
+    this.saving = saving;
+    if (this.actionDialog) this.actionDialog.disableClose = saving;
+  }
+
+  savingLabel(action: QueueAction): string {
+    switch (action) {
+      case 'schedule': return this.currentSchedule ? 'Rescheduling appointment…' : 'Scheduling appointment…';
+      case 'report': return this.selectedFile ? 'Uploading result…' : 'Saving result…';
+      case 'review': return 'Saving review…';
+      default: return 'Saving decision…';
+    }
+  }
+
+  onHospitalSelected(keepAssignments = false): void {
     const hospitalId = Number(this.scheduleForm.get('hospital_id')?.value);
     this.coordinators = [];
     this.doctors = [];
-    this.scheduleForm.patchValue({ telemedicine_coordinator_id: '', assigned_doctor_id: '' });
+    if (!keepAssignments) this.scheduleForm.patchValue({ telemedicine_coordinator_id: '', assigned_doctor_id: '' });
     if (!hospitalId) return;
 
     this.loadingOptions = true;
@@ -214,6 +309,7 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
   }
 
   submitSchedule(request: any): void {
+    if (this.saving || this.scheduleUnchanged(request)) return;
     const isCoordinatorFlow = this.isCoordinatorFlow(request);
     const schedule = this.scheduleForm.getRawValue();
     if (this.scheduleForm.invalid || (!isCoordinatorFlow && (!schedule.hospital_id || !schedule.telemedicine_coordinator_id || !schedule.assigned_doctor_id))) {
@@ -226,13 +322,13 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
 
     const payload = isCoordinatorFlow ? { scheduled_at: schedule.scheduled_at } : schedule;
 
-    this.loading = true;
+    this.setSaving(true);
     this.telemedicine.schedule(Number(request.telemedicine_request_id), payload).pipe(
       takeUntil(this.destroyed),
-      finalize(() => this.loading = false),
+      finalize(() => this.setSaving(false)),
     ).subscribe({
       next: (response) => {
-        this.feedback.success('Telemedicine scheduled', response?.message || 'The schedule has been saved and the relevant users have been notified.');
+        this.feedback.success(this.currentSchedule ? 'Telemedicine rescheduled' : 'Telemedicine scheduled', response?.message || 'The schedule has been saved.');
         this.closeActions();
         this.loadRequests();
       },
@@ -240,24 +336,17 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
     });
   }
 
-  beginReview(request: any): void {
-    this.activeReviewId = Number(request.telemedicine_request_id);
-    this.activeScheduleId = null;
-    this.activeReportId = null;
-    this.activeDecisionId = null;
-    this.reviewForm.reset({ decision: 'confirm', comments: '', scheduled_at: '' });
-  }
-
   submitReview(request: any): void {
+    if (this.saving) return;
     if (this.reviewForm.invalid) {
       this.reviewForm.markAllAsTouched();
       return;
     }
 
-    this.loading = true;
+    this.setSaving(true);
     this.telemedicine.reviewAppointment(Number(request.telemedicine_request_id), this.reviewForm.getRawValue()).pipe(
       takeUntil(this.destroyed),
-      finalize(() => this.loading = false),
+      finalize(() => this.setSaving(false)),
     ).subscribe({
       next: (response) => {
         this.feedback.success('Appointment review saved', response?.message || 'The appointment workflow was updated.');
@@ -268,34 +357,30 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
     });
   }
 
-  beginReport(request: any): void {
-    this.activeReportId = Number(request.telemedicine_request_id);
-    this.activeScheduleId = null;
-    this.activeReviewId = null;
-    this.activeDecisionId = null;
-    this.reportForm.reset({ report_text: '' });
-    this.selectedFile = null;
-  }
-
   submitReport(request: any): void {
+    const report = request.latest_report;
+    if (this.saving || (report && !request.can_edit_report)) return;
     const reportText = String(this.reportForm.get('report_text')?.value || '').trim();
-    if ((this.isCoordinatorFlow(request) && !this.selectedFile) || (!this.isCoordinatorFlow(request) && !reportText && !this.selectedFile)) {
+    if (!this.selectedFile && !report?.file_url && (this.isCoordinatorFlow(request) || !reportText)) {
       this.reportForm.markAllAsTouched();
       this.feedback.error('Result file required', this.isCoordinatorFlow(request) ? 'Upload the telemedicine result file. The summary is optional.' : 'Enter the consultation report or choose a report file.');
       return;
     }
 
     const payload = new FormData();
-    if (reportText) payload.append('report_text', reportText);
+    if (reportText || report) payload.append('report_text', reportText);
     if (this.selectedFile) payload.append('report_file', this.selectedFile, this.selectedFile.name);
 
-    this.loading = true;
-    this.telemedicine.uploadReport(Number(request.telemedicine_request_id), payload).pipe(
+    this.setSaving(true);
+    const save = report
+      ? this.telemedicine.updateReport(request.telemedicine_request_id, report.telemedicine_report_id, payload)
+      : this.telemedicine.uploadReport(request.telemedicine_request_id, payload);
+    save.pipe(
       takeUntil(this.destroyed),
-      finalize(() => this.loading = false),
+      finalize(() => this.setSaving(false)),
     ).subscribe({
       next: (response) => {
-        this.feedback.success('Consultation report recorded', response?.message || 'The responsible doctor has been notified.');
+        this.feedback.success(report ? 'Result updated' : 'Consultation report recorded', response?.message || 'The result has been saved.');
         this.closeActions();
         this.selectedFile = null;
         this.loadRequests();
@@ -304,24 +389,17 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
     });
   }
 
-  beginDecision(request: any): void {
-    this.activeDecisionId = Number(request.telemedicine_request_id);
-    this.activeScheduleId = null;
-    this.activeReviewId = null;
-    this.activeReportId = null;
-    this.decisionForm.reset({ decision: 'completed_in_zbr', comments: '', reason_id: '' });
-  }
-
   submitDecision(request: any): void {
+    if (this.saving) return;
     if (this.decisionForm.invalid) {
       this.decisionForm.markAllAsTouched();
       return;
     }
 
-    this.loading = true;
+    this.setSaving(true);
     this.telemedicine.recordDecision(Number(request.telemedicine_request_id), this.decisionForm.getRawValue()).pipe(
       takeUntil(this.destroyed),
-      finalize(() => this.loading = false),
+      finalize(() => this.setSaving(false)),
     ).subscribe({
       next: (response) => {
         this.feedback.success('Clinical decision recorded', response?.message || 'The telemedicine workflow was updated.');
@@ -340,25 +418,27 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
     if (!url) return;
 
     this.telemedicine.getFile(url).pipe(takeUntil(this.destroyed)).subscribe({
-      next: (blob) => {
-        const objectUrl = URL.createObjectURL(blob);
-        const viewer = this.dialog.open(FileViewerComponent, {
-          width: 'min(96vw, 1200px)',
-          height: 'min(92vh, 860px)',
-          maxWidth: '100vw',
-          maxHeight: '100vh',
-          panelClass: 'file-viewer-dialog',
-          data: {
-            url: objectUrl,
-            fileName,
-            title: fileName,
-            mimeType: blob.type || this.mimeTypeFor(fileName),
-          },
-        });
-        viewer.afterClosed().subscribe(() => URL.revokeObjectURL(objectUrl));
-      },
+      next: blob => this.viewDocument(blob, fileName),
       error: (error) => this.feedback.error('Unable to open document', getApiErrorMessage(error, `The file ${fileName} could not be opened.`)),
     });
+  }
+
+  private viewDocument(blob: Blob, fileName: string): void {
+    const objectUrl = URL.createObjectURL(blob);
+    const viewer = this.dialog.open(FileViewerComponent, {
+      width: 'min(96vw, 1200px)',
+      height: 'min(92vh, 860px)',
+      maxWidth: '100vw',
+      maxHeight: '100vh',
+      panelClass: 'file-viewer-dialog',
+      data: {
+        url: objectUrl,
+        fileName,
+        title: fileName,
+        mimeType: blob.type || this.mimeTypeFor(fileName),
+      },
+    });
+    viewer.afterClosed().subscribe(() => URL.revokeObjectURL(objectUrl));
   }
 
   printFollowUpLetter(request: any): void {
@@ -384,8 +464,16 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
     });
   }
 
-  requestTypeLabel(type: string): string {
-    return type === 'new_consultation' ? 'New patient consultation' : 'Existing patient follow-up';
+  // Patient-history requests can be stored as follow_up even before their first appointment.
+  stage(request: any): string {
+    if (request.status === 'cancelled') return 'Cancelled';
+    if (!this.appointment(request)?.scheduled_at) return 'New';
+    if (request.latest_report) return 'Existing';
+    return request.status === 'appointment_requested' ? 'Proposed' : 'Scheduled';
+  }
+
+  canFollowUp(request: any): boolean {
+    return this.stage(request) === 'Existing' && this.isCoordinatorUser();
   }
 
   statusLabel(status: string, request?: any): string {
@@ -418,14 +506,18 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
   }
 
   appointment(request: any): any {
-    if (request?.latest_appointment) return request.latest_appointment;
-    if (!request?.coordinator_scheduled_at) return null;
+    if (!request?.coordinator_scheduled_at) return request?.latest_appointment || null;
     return {
       scheduled_at: request.coordinator_scheduled_at,
       hospital: request.requesting_facility || null,
       assigned_doctor: null,
       coordinator: request.telemedicine_coordinator || null,
     };
+  }
+
+  scheduleUnchanged(request: any): boolean {
+    return !!this.currentSchedule && request.status === 'appointment_confirmed'
+      && this.scheduleForm.controls.scheduled_at.value === this.currentSchedule;
   }
 
   isCoordinatorFlow(request: any): boolean {
@@ -439,11 +531,12 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
   }
 
   canScheduleRequest(request: any): boolean {
+    if (request?.latest_report) return false;
     if (this.isCoordinatorFlow(request)) {
       const coordinator = this.isCoordinatorUser() || this.permission.isSuperAdmin();
       return coordinator && ['awaiting_coordinator', 'appointment_confirmed'].includes(request?.status);
     }
-    return this.canSchedule && ['registered', 'awaiting_bill_verification', 'appointment_requested'].includes(request?.status);
+    return this.canSchedule && ['registered', 'awaiting_bill_verification', 'appointment_requested', 'appointment_confirmed'].includes(request?.status);
   }
 
   canReviewRequest(request: any): boolean {
@@ -451,6 +544,7 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
   }
 
   canReportRequest(request: any): boolean {
+    if (request?.latest_report) return request.can_edit_report === true;
     if (this.isCoordinatorFlow(request)) {
       return (this.isCoordinatorUser() || this.permission.isSuperAdmin())
         && request?.status === 'appointment_confirmed';
@@ -463,6 +557,7 @@ export class TelemedicineComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.closeActions();
     this.destroyed.next();
     this.destroyed.complete();
   }

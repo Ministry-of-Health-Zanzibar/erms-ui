@@ -1,65 +1,50 @@
+<app-form-header
+  [attr.inert]="showFlightInformation ? '' : null"
+  title="Patient follow-up records"
+  description="Review follow-up outcomes and appointment dates for this patient."
+  icon="event_note"
+  [closable]="true"
+  closeLabel="Close follow-up records"
+  (closed)="dialogRef.close()"
+/>
+
 <app-table-region *ngIf="tableLoad.loading && !follow" [loading]="true" loadingLabel="Loading follow-up records…" />
 
-<div *ngIf="follow" class="mx-auto p-6">
-  <app-page-header
-    title="Patient follow-up records"
-    description="Review follow-up outcomes and appointment dates for this patient."
-    icon="event_note"
-  >
-  <div uiPageActions class="flex flex-wrap gap-3 justify-end" *ngIf="canCreateFollowUpActions">
-    <button
-      mat-raised-button
-      color="primary"
-      (click)="addFollowWithOutcome(referralId, 'Follow-up')"
-      *ngIf="
-        referralId &&
-        canCreateFollowUpActions &&
-        canSubmitFollowUpRequest
-      "
-    >
-      Follow-up
-    </button>
+<div *ngIf="follow" class="follow-up-records" [attr.inert]="showFlightInformation ? '' : null">
+  <section class="follow-up-patient-summary" aria-label="Patient summary">
+    <div class="follow-up-patient-summary__identity">
+      <span class="follow-up-patient-summary__icon" aria-hidden="true">
+        <mat-icon>person</mat-icon>
+      </span>
+      <div>
+        <span class="follow-up-patient-summary__label">Patient</span>
+        <strong>{{ follow.patient?.name || 'Patient record' }}</strong>
+      </div>
+    </div>
 
-    <button
-      mat-raised-button
-      color="accent"
-      (click)="addFollowWithOutcome(referralId, 'Finished')"
-      *ngIf="
-        referralId &&
-        canCreateFollowUpActions &&
-        canSubmitFollowUpRequest
-      "
-    >
-      Finished
-    </button>
+    <div class="follow-up-patient-summary__item">
+      <mat-icon aria-hidden="true">badge</mat-icon>
+      <div>
+        <span class="follow-up-patient-summary__label">Matibabu card</span>
+        <strong>{{ follow.patient?.matibabu_card || 'Not recorded' }}</strong>
+      </div>
+    </div>
 
-    <button
-      mat-raised-button
-      color="primary"
-      (click)="addFollowWithOutcome(referralId, 'Transferred')"
-      *ngIf="
-        referralId &&
-        canCreateFollowUpActions &&
-        canSubmitFollowUpRequest
-      "
-    >
-      Transferred
-    </button>
+    <div class="follow-up-patient-summary__item">
+      <mat-icon aria-hidden="true">history</mat-icon>
+      <div>
+        <span class="follow-up-patient-summary__label">Recorded entries</span>
+        <strong>{{ hospitalLetters.length }}</strong>
+      </div>
+    </div>
+  </section>
 
-    <button
-    class="text-danger"
-      mat-flat-button
-      (click)="addFollowWithOutcome(referralId, 'Death')"
-      *ngIf="
-        referralId &&
-        canCreateFollowUpActions &&
-        canSubmitFollowUpRequest
-      "
-    >
-      Death
-    </button>
+  <div class="follow-up-actions" *ngIf="referralId && canCreateFollowUpActions && canSubmitFollowUpRequest">
+    <button mat-raised-button color="primary" type="button" (click)="addFollowWithOutcome(referralId, 'Follow-up')">Follow-up</button>
+    <button mat-raised-button color="accent" type="button" (click)="addFollowWithOutcome(referralId, 'Finished')">Finished</button>
+    <button mat-raised-button color="primary" type="button" (click)="addFollowWithOutcome(referralId, 'Transferred')">Transferred</button>
+    <button mat-flat-button class="text-danger" type="button" (click)="addFollowWithOutcome(referralId, 'Death')">Death</button>
   </div>
-  </app-page-header>
 
   <div
     *ngIf="permission.isHospitalDoctor()"
@@ -124,37 +109,9 @@
     </div>
   </section>
 
-  <section class="follow-up-patient-summary" aria-label="Patient summary">
-    <div class="follow-up-patient-summary__identity">
-      <span class="follow-up-patient-summary__icon" aria-hidden="true">
-        <mat-icon>person</mat-icon>
-      </span>
-      <div>
-        <span class="follow-up-patient-summary__label">Patient</span>
-        <strong>{{ follow.patient?.name || 'Patient record' }}</strong>
-      </div>
-    </div>
-
-    <div class="follow-up-patient-summary__item">
-      <mat-icon aria-hidden="true">badge</mat-icon>
-      <div>
-        <span class="follow-up-patient-summary__label">Matibabu card</span>
-        <strong>{{ follow.patient?.matibabu_card || 'Not recorded' }}</strong>
-      </div>
-    </div>
-
-    <div class="follow-up-patient-summary__item">
-      <mat-icon aria-hidden="true">history</mat-icon>
-      <div>
-        <span class="follow-up-patient-summary__label">Recorded entries</span>
-        <strong>{{ hospitalLetters.length }}</strong>
-      </div>
-    </div>
-  </section>
-
   <!-- Patient Table -->
   <app-section-card
-    class="block mt-6"
+    class="block"
     title="Follow-up history"
     description="All recorded follow-up entries for this referral."
     icon="history"
@@ -209,7 +166,7 @@
         <tbody>
           <tr
             *ngFor="let letter of hospitalLetters; let i = index"
-            class="hover:bg-gray-50"
+            class="hover:bg-[var(--rms-surface-subtle)]"
           >
             <td class="border border-gray-300 p-2 text-center">{{ i + 1 }}</td>
             <td class="border border-gray-300 p-2 text-center">
@@ -302,7 +259,7 @@
   </app-section-card>
 </div>
 
-<div *ngIf="!loading && !follow" class="mx-auto max-w-3xl p-6">
+<div *ngIf="!loading && !follow" class="follow-up-unavailable">
   <app-empty-state
     title="Follow-up record unavailable"
     [message]="errorMessage || 'No follow-up record was found for this referral.'"

@@ -2,7 +2,7 @@ import { TableLoad } from '@shared/utils/table-load';
 import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { inject, Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
@@ -137,6 +137,7 @@ interface Patient {
   selector: 'app-body-list-more',
   standalone: true,
   imports: [
+    RouterOutlet,
     TableRegionComponent,
     FormFieldDirective,
     CommonModule,
@@ -463,7 +464,7 @@ openMedicalHistory(patient: any) {
 openPatientHistoryWorkflow(patient: any): void {
   const historyId = Number(patient?.latest_history?.patient_histories_id);
   if (historyId > 0) {
-    this.router.navigate(['/pages/patient/patientfromhospital', historyId]);
+    this.router.navigate(['history', historyId], { relativeTo: this.route });
   }
 }
 

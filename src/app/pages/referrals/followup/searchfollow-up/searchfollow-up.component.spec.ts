@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { FeedbackService } from '@shared/services/feedback.service';
 import { PermissionService } from '../../../../services/authentication/permission.service';
@@ -22,6 +22,7 @@ describe('SearchfollowUpComponent', () => {
       providers: [
         provideNoopAnimations(),
         { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { snapshot: { url: [] } } },
         { provide: PermissionService, useValue: {
           parmissionMatched: () => true,
           isHospitalDoctor: () => false,
@@ -53,7 +54,9 @@ describe('SearchfollowUpComponent', () => {
       ],
     });
 
-    expect(router.navigate).toHaveBeenCalledWith(['/pages/config/referrals/view-follow-up', 12]);
+    expect(router.navigate).toHaveBeenCalledWith(['view-follow-up', 12], {
+      relativeTo: TestBed.inject(ActivatedRoute), queryParamsHandling: 'preserve',
+    });
   });
 
   it('lets a hospital user open a pending referral to submit the first proposal', () => {

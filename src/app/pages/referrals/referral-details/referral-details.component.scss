@@ -1,17 +1,5 @@
 @use '../../partient/patient-details/patient-details.component' as *;
 
-.referral-history-page {
-  .hero-copy h1 {
-    max-width: 48rem;
-  }
-}
-
-.referral-hero-actions {
-  max-width: 38rem;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
 .referral-status-pill {
   color: #15803d;
   border-color: rgb(22 163 74 / 0.24);
@@ -438,10 +426,6 @@
 }
 
 @media (max-width: 900px) {
-  .referral-hero-actions {
-    max-width: none;
-  }
-
   .referral-member-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

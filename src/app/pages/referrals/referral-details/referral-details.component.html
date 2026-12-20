@@ -1,17 +1,16 @@
+<app-form-header
+  [attr.inert]="showFlightInformation ? '' : null"
+  eyebrow="Referral record"
+  title="Patient Referral Information and Medical History Details"
+  [description]="referral?.patient?.name || ''"
+  icon="assignment_turned_in"
+  [closable]="true"
+  closeLabel="Close details"
+  (closed)="dialogRef?.close()"
+/>
 <app-table-region *ngIf="!referral && (tableLoad.loading || tableLoad.error)" [loading]="tableLoad.loading" loadingLabel="Loading referral details…" [error]="tableLoad.error" (refreshed)="getMoreData()" />
-<div *ngIf="referral" class="medical-history-page referral-history-page">
+<div *ngIf="referral" class="medical-history-page referral-history-page" [attr.inert]="showFlightInformation ? '' : null">
   <header class="history-hero">
-    <div class="hero-copy">
-      <div class="hero-breadcrumb" aria-label="Record location">
-        <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
-        <span>Referral records</span>
-        <span class="hero-breadcrumb-separator">/</span>
-        <span>Patient history</span>
-      </div>
-      <h1>Patient Referral Information and Medical History Details</h1>
-      <p>Comprehensive overview of the patient record</p>
-    </div>
-
     <div class="hero-actions referral-hero-actions">
       <span *ngIf="referral.referral_number" class="record-chip">
         <mat-icon aria-hidden="true">confirmation_number</mat-icon>
@@ -40,9 +39,6 @@
         <span>View Conversation</span>
       </button>
     </div>
-
-    <div class="hero-decoration hero-decoration--one" aria-hidden="true"></div>
-    <div class="hero-decoration hero-decoration--two" aria-hidden="true"></div>
   </header>
 
   <main class="history-content">
@@ -302,7 +298,12 @@
             </article>
           </div>
 
-          <div class="file-panel history-file-panel" *ngIf="historyRecord.history_file">
+          <div class="file-panel history-file-panel" *ngIf="historyRecord.case_documents?.length">
+            <app-history-documents [documents]="historyRecord.case_documents"
+              [recordId]="referralType === 'history' ? historyRecord.patient_histories_id : referral.referral_id"
+              [referralType]="referralType" />
+          </div>
+          <div class="file-panel history-file-panel" *ngIf="!historyRecord.case_documents && historyRecord.history_file">
             <div class="file-panel-copy">
               <div class="file-icon" aria-hidden="true">
                 <mat-icon>picture_as_pdf</mat-icon>

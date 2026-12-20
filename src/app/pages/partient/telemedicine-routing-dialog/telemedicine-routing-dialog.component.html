@@ -18,8 +18,28 @@
       <mat-form-field *ngIf="!isHospitalFollowUp" appFormField appearance="outline" subscriptSizing="dynamic" class="telemedicine-routing-dialog__field">
         <mat-label>Reason for telemedicine</mat-label>
         <input matInput formControlName="telemedicine_reason" maxlength="4000" />
-        <mat-error *ngIf="form.controls.telemedicine_reason.hasError('required')">A reason is required.</mat-error>
+        <mat-error *ngIf="form.controls.telemedicine_reason.invalid">A reason is required.</mat-error>
       </mat-form-field>
+
+      <fieldset *ngIf="!isHospitalFollowUp" class="mt-3 text-sm">
+        <legend id="identity-type-label">Document type (required)</legend>
+        <mat-radio-group formControlName="identityType" aria-labelledby="identity-type-label" required>
+          <mat-radio-button value="birth_file">Birth certificate</mat-radio-button>
+          <mat-radio-button value="passport_file">Passport</mat-radio-button>
+        </mat-radio-group>
+        <app-case-document-input label="Document" [control]="form.controls.identityFile" [customPicker]="true">
+          <span class="patient-upload">
+            <span class="patient-upload__icon" aria-hidden="true">
+              <mat-icon>upload_file</mat-icon>
+            </span>
+            <span class="patient-upload__copy">
+              <strong>{{ form.controls.identityFile.value?.name || 'Upload document (required)' }}</strong>
+              <small>PDF, JPG or PNG · up to 2 MB</small>
+            </span>
+            <span class="patient-upload__action">{{ form.controls.identityFile.value ? 'Choose another' : 'Choose file' }}</span>
+          </span>
+        </app-case-document-input>
+      </fieldset>
 
       <ng-container *ngIf="isHospitalFollowUp">
         <mat-form-field appFormField appearance="outline" subscriptSizing="dynamic" class="telemedicine-routing-dialog__field">

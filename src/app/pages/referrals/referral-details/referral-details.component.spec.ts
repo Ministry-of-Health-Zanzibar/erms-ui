@@ -8,6 +8,7 @@ import { EMPTY, of } from 'rxjs';
 import { FeedbackService } from '@shared/services/feedback.service';
 import { LetterDocumentsService } from '../../../services/letters/letter-documents.service';
 import { ReferralService } from '../../../services/Referral/referral.service';
+import { TelemedicineService } from '../../../services/telemedicine/telemedicine.service';
 
 describe('ReferralDetailsComponent', () => {
   let component: ReferralDetailsComponent;
@@ -37,6 +38,7 @@ describe('ReferralDetailsComponent', () => {
           paramMap: of(convertToParamMap({ id: '8' })), queryParamMap: of(convertToParamMap({})),
         } },
         { provide: ReferralService, useValue: { getReferralById: () => of({ data }) } },
+        { provide: TelemedicineService, useValue: { getRequests: () => of({data: []}) } },
         { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } },
         { provide: LetterDocumentsService, useValue: documents },
         { provide: FeedbackService, useValue: feedback },

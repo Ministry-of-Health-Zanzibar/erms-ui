@@ -1,0 +1,91 @@
+.patient-upload {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  padding: 0.85rem;
+  border: 1px dashed var(--rms-border-strong);
+  border-radius: 0.75rem;
+  background: var(--rms-surface-subtle);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.patient-upload:hover {
+  border-color: #2563eb;
+  background: color-mix(in srgb, #2563eb 5%, var(--rms-surface));
+  transform: translateY(-1px);
+}
+
+.patient-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.patient-upload__icon {
+  display: grid;
+  width: 2.45rem;
+  height: 2.45rem;
+  place-items: center;
+  flex: 0 0 2.45rem;
+  border-radius: 0.65rem;
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.patient-upload__copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.patient-upload__copy strong {
+  overflow: hidden;
+  color: var(--rms-text);
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.patient-upload__copy small {
+  color: var(--rms-text-muted);
+  font-size: 0.7rem;
+}
+
+.patient-upload__action {
+  flex: 0 0 auto;
+  padding: 0.42rem 0.65rem;
+  border-radius: 0.45rem;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+:host-context(html.dark) .patient-upload__icon {
+  background: rgb(59 130 246 / 0.2);
+  color: #bfdbfe;
+}
+
+:host-context(html.dark) .patient-upload:hover {
+  background: rgb(37 99 235 / 0.14);
+}
+
+@media (max-width: 700px) {
+  .patient-upload {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .patient-upload__action {
+    margin-left: 3.2rem;
+  }
+}

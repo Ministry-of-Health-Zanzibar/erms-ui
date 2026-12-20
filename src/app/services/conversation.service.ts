@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment.prod';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { BACKGROUND_REQUEST } from './request-activity.interceptor';
 
 @Injectable({
   providedIn: 'root'
@@ -43,7 +44,9 @@ export class ConversationService {
 
   // ✅ GET Unread Notifications for Header Badge
   getUnreadNotifications() {
-    return this.http.get(`${this.baseUrl}patient-history-conversations/unread`);
+    return this.http.get(`${this.baseUrl}patient-history-conversations/unread`, {
+      context: new HttpContext().set(BACKGROUND_REQUEST, true),
+    });
   }
 
   // ✅ Mark conversation items read

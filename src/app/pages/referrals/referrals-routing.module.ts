@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+import { followUpRecordsDialog, individualReportDialog, referralDetailsDialog } from '../record-dialog-route';
 
 const routes: Routes = [
   // {
@@ -9,6 +10,7 @@ const routes: Routes = [
 
   {
     path: '',
+    children: [referralDetailsDialog(), individualReportDialog(), followUpRecordsDialog()],
     loadComponent: () =>
       import('./view-referrals/view-referrals.component').then(
         (c) => c.ViewReferralsComponent
@@ -16,6 +18,7 @@ const routes: Routes = [
   },
   {
     path:'searchfollow-up',
+    children: [followUpRecordsDialog()],
     loadComponent:() => 
       import('./followup/searchfollow-up/searchfollow-up.component').then(
         (c)=> c.SearchfollowUpComponent
@@ -24,6 +27,7 @@ const routes: Routes = [
   },
   {
     path: 'telemedicine-follow-ups',
+    children: [followUpRecordsDialog()],
     loadComponent: () =>
       import('./followup/searchfollow-up/searchfollow-up.component').then(
         (c) => c.SearchfollowUpComponent
@@ -70,14 +74,6 @@ const routes: Routes = [
   },
 
   {
-    path: 'view-follow-up/:id',
-    loadComponent: () =>
-      import('./followup/view-follow-up/view-follow-up.component').then(
-        (c) => c.ViewFollowUpComponent
-      ),
-  },
-
-  {
     path: 'bills-details/:id',
     loadComponent: () =>
       import('./bill/bills-details/bills-details.component').then(
@@ -85,19 +81,6 @@ const routes: Routes = [
       ),
   },
 
-  {
-    path: 'more/:id',
-    loadComponent: () =>
-      import('./referral-details/referral-details.component').then(
-        (c) => c.ReferralDetailsComponent
-      ),
-  },
-
-  {
-    path: 'individual-report/:id',
-    loadComponent:()=> import('./individualreport/individualreport.component').then(c=>c.IndividualreportComponent)
-
-  },
   {
     path: 'dialog',
     loadComponent: () =>
@@ -116,6 +99,7 @@ const routes: Routes = [
   },
   {
     path: 'confirm0000111101',
+    children: [referralDetailsDialog()],
     loadComponent: () =>
       import('./view-referal-confirm/view-referal-confirm.component').then(
         (c) => c.ViewReferalConfirmComponent

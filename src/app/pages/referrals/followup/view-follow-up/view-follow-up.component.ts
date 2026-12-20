@@ -1,12 +1,13 @@
 import { TableLoad } from '@shared/utils/table-load';
 import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { injectRecordChangeHandler } from '../../../record-dialog-route';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import {
-  MAT_DIALOG_DATA,
   MatDialog,
   MatDialogConfig,
   MatDialogModule,
@@ -29,8 +30,7 @@ import { ConversationModalComponent } from '../../conversation-modal/conversatio
 import { FlightInformationDialogComponent } from '../../flight-information-dialog/flight-information-dialog.component';
 import {
   EmptyStateComponent,
-  FileViewerComponent,
-  PageHeaderComponent,
+  FormHeaderComponent,
   SectionCardComponent,
 } from '@shared/ui';
 
@@ -51,7 +51,7 @@ import {
     MatTooltipModule,
     MatDialogModule,
     EmptyStateComponent,
-    PageHeaderComponent,
+    FormHeaderComponent,
     SectionCardComponent,
     FlightInformationDialogComponent,
   ],
@@ -59,6 +59,11 @@ import {
   styleUrl: './view-follow-up.component.scss',
 })
 export class ViewFollowUpComponent implements OnInit {
+  readonly dialogRef = inject(MatDialogRef<ViewFollowUpComponent>);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly recordChanged = injectRecordChangeHandler();
+  @ViewChild(FlightInformationDialogComponent)
+  private flightInformationDialog?: FlightInformationDialogComponent;
   readonly tableLoad = new TableLoad();
 
   private readonly uiFeedback = inject(FeedbackService);
@@ -83,13 +88,16 @@ export class ViewFollowUpComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     public permission: PermissionService,
-  private followService: FollowsService,
+    private followService: FollowsService,
     private dialog: MatDialog,
     private readonly documents: LetterDocumentsService,
     private readonly referralsService: ReferralService,
   ) {}
 
   ngOnInit() {
+    this.dialogRef.keydownEvents().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
+      if (event.key === 'Escape' && this.showFlightInformation) this.flightInformationDialog?.close();
+    });
     this.followListId = this.route.snapshot.paramMap.get('id');
     if (this.followListId) {
       this.getFeedbackById();
@@ -100,7 +108,10 @@ export class ViewFollowUpComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.followService.getFollowListById(this.followListId).pipe(this.tableLoad.latest()).subscribe(
+    this.followService.getFollowListById(this.followListId).pipe(
+      this.tableLoad.latest(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(
       (response: any) => {
         this.loading = false;
 
@@ -138,6 +149,11 @@ export class ViewFollowUpComponent implements OnInit {
     );
   }
 
+  private refreshAfterChange(): void {
+    this.recordChanged();
+    this.getFeedbackById();
+  }
+
   viewPDF(element: any) {
     const isHospitalUser = this.permission.isHospitalDoctor();
     const storedFile = element?.uploaded_file_name || element?.letter_file;
@@ -157,10 +173,10 @@ export class ViewFollowUpComponent implements OnInit {
       patientName,
       !isHospitalUser && element.outcome !== 'Transferred',
       !isHospitalUser,
-    ).subscribe({
-      next: (viewerRef) => viewerRef.afterClosed().subscribe((result) => {
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (viewerRef) => viewerRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
         if (result?.printed) {
-          this.getFeedbackById();
+          this.refreshAfterChange();
         }
       }),
       error: (error: unknown) => this.uiFeedback.error(
@@ -189,9 +205,9 @@ export class ViewFollowUpComponent implements OnInit {
 
     const dialogRef = this.dialog.open(AddFollowUpComponent, config);
 
-    dialogRef.afterClosed().subscribe((result) => {
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
       if (result === true) {
-        this.getFeedbackById();
+        this.refreshAfterChange();
       }
     });
   }
@@ -208,10 +224,10 @@ export class ViewFollowUpComponent implements OnInit {
     const document = letter.outcome === 'Transferred'
       ? this.documents.openReferralLetter(Number(letter.transfer_letter.referral_id), language, patientName)
       : this.documents.openFollowUpLetter(Number(letter.letter_id), language, patientName);
-    document.subscribe({
-      next: (viewerRef) => viewerRef.afterClosed().subscribe((result) => {
+    document.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (viewerRef) => viewerRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
         if (result?.printed) {
-          this.getFeedbackById();
+          this.refreshAfterChange();
         }
       }),
       error: (error: unknown) => this.uiFeedback.error(
@@ -271,10 +287,12 @@ export class ViewFollowUpComponent implements OnInit {
     this.selectedFlight = this.latestTransferFlight(letter);
     this.selectedFlightReferralId = Number(letter.transfer_letter.referral_id);
     this.showFlightInformation = true;
+    this.dialogRef.disableClose = true;
   }
 
   closeFlightInformation(): void {
     this.showFlightInformation = false;
+    this.dialogRef.disableClose = false;
     this.selectedFlight = null;
     this.selectedFlightReferralId = null;
   }
@@ -287,10 +305,10 @@ export class ViewFollowUpComponent implements OnInit {
       ? this.referralsService.updateReferralFlight(flightId, payload)
       : this.referralsService.addReferralFlight(payload);
 
-    request$.subscribe({
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.closeFlightInformation();
-        this.getFeedbackById();
+        this.refreshAfterChange();
         this.uiFeedback.success(
           flightId ? 'Flight details updated' : 'Flight details saved',
           'The flight information was saved successfully.',
@@ -432,12 +450,12 @@ export class ViewFollowUpComponent implements OnInit {
       this.followService.reviewFollowUpApproval(this.reviewingLetterId, {
         decision: 'confirmed',
         comments: this.dgReviewComments[this.reviewingLetterId]?.trim() || undefined,
-      }).subscribe({
+      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (response: any) => {
           this.reviewingLetterId = null;
           delete this.dgReviewComments[Number(letter.letter_id)];
           this.uiFeedback.success('Follow-up confirmed', response?.message || 'The doctor has been notified.');
-          this.getFeedbackById();
+          this.refreshAfterChange();
         },
         error: (error: unknown) => {
           this.reviewingLetterId = null;

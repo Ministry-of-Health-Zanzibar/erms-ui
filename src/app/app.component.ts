@@ -8,6 +8,8 @@ import { filter } from 'rxjs';
 import { AnalyticsService } from '@elementar/components';
 import { SeoService } from '@elementar/components';
 import { InactivityService } from './services/accountants/inactivity.service';
+import { RequestActivity } from './services/request-activity.interceptor';
+import { LoadingStateComponent } from './@shared/ui/loading-state/loading-state.component';
 
 
 @Component({
@@ -16,12 +18,14 @@ import { InactivityService } from './services/accountants/inactivity.service';
   imports: [
     RouterOutlet,
     ScreenLoaderComponent,
+    LoadingStateComponent,
     PageLoadingBarComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
 export class AppComponent implements OnInit {
+  readonly requestActivity = inject(RequestActivity);
   private _themeManager = inject(ThemeManagerService);
   private _screenLoader = inject(ScreenLoaderService);
   private _analyticsService = inject(AnalyticsService);

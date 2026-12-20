@@ -18,7 +18,7 @@ import { MatIcon } from '@angular/material/icon';
 import { EmrSegmentedModule, VDividerComponent } from '@elementar/components';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { PermissionService } from '../../../services/authentication/permission.service';
 import { ReferralService } from '../../../services/Referral/referral.service';
@@ -41,6 +41,7 @@ import { ChangeConfirmedHospitalData, ChangeConfirmedHospitalDialogComponent } f
   selector: 'app-view-referal-confirm',
   standalone: true,
   imports: [
+    RouterOutlet,
     TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
@@ -293,7 +294,7 @@ export class ViewReferalConfirmComponent implements OnInit,OnDestroy{
            displayMoreData(data: any) {
 
             const id = data.referral_id;
-             this.router.navigate(['/pages/config/referrals/more', id]); // Navigate to the new page with complain_id
+             this.router.navigate(['/pages/config/referrals/confirm0000111101/more', id]);
            }
 
             // USER ROLES

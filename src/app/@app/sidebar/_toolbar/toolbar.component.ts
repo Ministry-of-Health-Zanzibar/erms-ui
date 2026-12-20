@@ -50,13 +50,8 @@ export class ToolbarComponent implements OnInit{
       },
     ).then((result) => {
       if (result.isConfirmed) {
-        this.uiFeedback.success(
-          'Signed out successfully',
-          'Your ERMS session has been closed.',
-        ).then(() => {
-          localStorage.clear();
-          this.route.navigate(['/']);
-        });
+        localStorage.clear();
+        this.route.navigate(['/auth/sign-in']);
       }
     });
   }

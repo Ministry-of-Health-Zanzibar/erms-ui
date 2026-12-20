@@ -121,7 +121,7 @@
                 theme="simple"
                 class="-mx-2 flex items-center gap-2"
               >
-                <emr-segmented-button value="toggle_status">
+                <emr-segmented-button value="toggle_status" *ngIf="permission.hasAnyStoredRole(['ROLE ADMIN'])">
                   <mat-slide-toggle
                     [checked]="!element.deleted_at"
                     (change)="confirmBlock(element)"
@@ -184,3 +184,5 @@
   </app-section-card>
 
 </div>
+
+<router-outlet (deactivate)="$event.changed && loadPartients()" />

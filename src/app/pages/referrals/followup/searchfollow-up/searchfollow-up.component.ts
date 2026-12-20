@@ -22,7 +22,7 @@ import { MatIcon } from '@angular/material/icon';
 import { EmrSegmentedModule, VDividerComponent } from '@elementar/components';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 
 import { FeedbackService } from '@shared/services/feedback.service';
@@ -41,6 +41,7 @@ import {
   selector: 'app-searchfollow-up',
   standalone: true,
   imports: [
+    RouterOutlet,
     TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,
@@ -229,7 +230,7 @@ export class SearchfollowUpComponent implements OnInit, OnDestroy {
       const id = followUpReferral?.referral_id;
       if (!id) return;
     
-      this.router.navigate(['/pages/config/referrals/view-follow-up', id]);
+      this.router.navigate(['view-follow-up', id], { relativeTo: this.route, queryParamsHandling: 'preserve' });
     }
   
     public getUserRole(): any {

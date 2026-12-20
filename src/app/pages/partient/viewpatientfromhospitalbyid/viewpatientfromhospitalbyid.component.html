@@ -1,17 +1,15 @@
+<app-form-header
+  eyebrow="Hospital history"
+  title="Medical History Details"
+  [description]="medicalHistory?.patient?.name || ''"
+  icon="clinical_notes"
+  [closable]="true"
+  closeLabel="Close details"
+  (closed)="dialogRef?.close()"
+/>
 <app-table-region *ngIf="!medicalHistory && (tableLoad.loading || tableLoad.error)" [loading]="tableLoad.loading" loadingLabel="Loading patient history…" [error]="tableLoad.error" (refreshed)="refreshTable()" />
 <div *ngIf="medicalHistory" class="medical-history-page hospital-history-page">
   <header class="history-hero">
-    <div class="hero-copy">
-      <div class="hero-breadcrumb" aria-label="Record location">
-        <mat-icon aria-hidden="true">folder_shared</mat-icon>
-        <span>Patient record</span>
-        <span class="hero-breadcrumb-separator">/</span>
-        <span>Hospital history</span>
-      </div>
-      <h1>Medical History Details</h1>
-      <p>Comprehensive overview of the patient record</p>
-    </div>
-
     <div class="hero-actions workflow-actions">
       <span *ngIf="medicalHistory.patient_histories_id" class="record-chip">
         <mat-icon aria-hidden="true">fingerprint</mat-icon>
@@ -78,18 +76,6 @@
         <span>Telemedicine Results and Queue</span>
       </a>
 
-      <button
-        *ngIf="canStartHospitalFollowUp"
-        mat-raised-button
-        type="button"
-        class="workflow-button workflow-button--telemedicine"
-        (click)="openTelemedicineRoutingDialog('hospital_follow_up')"
-        [disabled]="loading"
-      >
-        <mat-icon aria-hidden="true">medical_services</mat-icon>
-        <span>Record Hospital Follow-up</span>
-      </button>
-
       <a
         *ngIf="canStartHospitalFollowUp"
         mat-stroked-button
@@ -121,9 +107,6 @@
         <span>Review Forwarding Note</span>
       </button>
     </div>
-
-    <div class="hero-decoration hero-decoration--one" aria-hidden="true"></div>
-    <div class="hero-decoration hero-decoration--two" aria-hidden="true"></div>
   </header>
 
   <main class="history-content">
@@ -671,7 +654,10 @@
         </article>
       </div>
 
-      <div class="file-panel">
+      <div class="file-panel" *ngIf="medicalHistory.case_documents">
+        <app-history-documents [documents]="medicalHistory.case_documents" [recordId]="medicalHistory.patient_histories_id" />
+      </div>
+      <div class="file-panel" *ngIf="!medicalHistory.case_documents">
         <div class="file-panel-copy">
           <div class="file-icon" aria-hidden="true">
             <mat-icon>picture_as_pdf</mat-icon>

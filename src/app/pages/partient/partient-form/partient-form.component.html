@@ -166,7 +166,7 @@
 
         <mat-step [stepControl]="patientForm.get('historyInfo')">
           <ng-template matStepLabel>
-            <span class="patient-stepper__label">Medical history</span>
+            <span class="patient-stepper__label">Referral letter</span>
           </ng-template>
 
           <section class="patient-step">
@@ -174,7 +174,7 @@
               <div class="patient-step__number">02</div>
               <div>
                 <p class="patient-step__eyebrow">Step two</p>
-                <h2>Medical history</h2>
+                <h2>Referral letter</h2>
                 <p>Provide the referral context, clinical notes, diagnoses, and supporting document.</p>
               </div>
               <span class="patient-step__count-badge">
@@ -308,30 +308,47 @@
                 </mat-form-field>
               </div>
 
-              <label class="patient-upload" for="history-file-input">
-                <input
-                  id="history-file-input"
-                  type="file"
-                  accept="application/pdf"
-                  (change)="onFileSelected($event)" />
+              <ng-template #uploadContent let-title="title" let-hint="hint" let-attached="attached">
                 <span class="patient-upload__icon" aria-hidden="true">
                   <mat-icon>upload_file</mat-icon>
                 </span>
                 <span class="patient-upload__copy">
-                  <strong>{{ selectedFile?.name || (historyFileUrl ? 'Existing history file attached' : 'Upload medical history PDF') }}</strong>
-                  <small>{{ selectedFile ? 'Ready to be uploaded with this record.' : 'PDF format · maximum size 1 MB' }}</small>
+                  <strong>{{ title }}</strong>
+                  <small>{{ hint }}</small>
                 </span>
-                <span class="patient-upload__action">
-                  {{ selectedFile || historyFileUrl ? 'Choose another' : 'Choose file' }}
-                </span>
-              </label>
+                <span class="patient-upload__action">{{ attached ? 'Choose another' : 'Choose file' }}</span>
+              </ng-template>
+
+              <div [class.patient-uploads]="hospitalUser && !isEditMode">
+                <label class="patient-upload" for="history-file-input">
+                  <input
+                    id="history-file-input"
+                    type="file"
+                    accept="application/pdf"
+                    (change)="onFileSelected($event)" />
+                  <ng-container *ngTemplateOutlet="uploadContent; context: {
+                    title: selectedFile?.name || (historyFileUrl ? 'Existing referral letter attached' : 'Upload referral letter PDF'),
+                    hint: selectedFile ? 'Ready to be uploaded with this record.' : 'PDF format · maximum size 1 MB',
+                    attached: selectedFile || historyFileUrl
+                  }" />
+                </label>
+                <app-case-document-input *ngIf="hospitalUser && !isEditMode" label="MRI report" [control]="mriFile" [customPicker]="true">
+                  <span class="patient-upload">
+                    <ng-container *ngTemplateOutlet="uploadContent; context: {
+                      title: mriFile.value?.name || 'MRI report (required)',
+                      hint: mriFile.value && mriFile.valid ? 'Ready to be uploaded with this record.' : 'PDF, JPG or PNG · up to 2 MB',
+                      attached: mriFile.value
+                    }" />
+                  </span>
+                </app-case-document-input>
+              </div>
               <p *ngIf="fileError" class="patient-upload__error">
                 <mat-icon>error_outline</mat-icon>
                 {{ fileError }}
               </p>
               <p class="patient-upload__help">
                 <mat-icon>verified</mat-icon>
-                Attach the latest supporting history document for clinical review.
+                Attach the latest referral letter for clinical review.
               </p>
             </div>
 
@@ -436,7 +453,7 @@
       </button>
       <button mat-flat-button color="primary" type="button" *ngIf="stepper.selectedIndex < 2"
         (click)="stepper.next()" [disabled]="loading || (stepper.selectedIndex === 0 && isEligible)">
-        {{ stepper.selectedIndex === 0 ? 'Continue to medical history' : 'Continue to coverage' }}
+        {{ stepper.selectedIndex === 0 ? 'Continue to referral letter' : 'Continue to coverage' }}
         <mat-icon>arrow_forward</mat-icon>
       </button>
       <button mat-flat-button color="primary" type="submit" *ngIf="stepper.selectedIndex === 2"

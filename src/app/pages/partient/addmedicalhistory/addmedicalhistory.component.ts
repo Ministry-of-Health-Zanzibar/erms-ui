@@ -1,3 +1,5 @@
+import { PermissionService } from '../../../services/authentication/permission.service';
+import { CaseDocumentInputComponent } from '../case-document-input.component';
 import { FormFieldDirective } from '@shared/ui';
 import { SearchableSelectDirective } from '@shared/ui';
 import { FormHeaderComponent } from '@shared/ui';
@@ -46,6 +48,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, switchMap, takeUnt
   selector: 'app-addmedicalhistory',
   standalone: true,
   imports: [
+    CaseDocumentInputComponent,
     FormFieldDirective,
     SearchableSelectDirective,
     FormHeaderComponent,
@@ -68,6 +71,8 @@ import { catchError, debounceTime, distinctUntilChanged, map, switchMap, takeUnt
 })
 export class AddmedicalhistoryComponent implements OnInit, OnDestroy {
   private readonly uiFeedback = inject(FeedbackService);
+  readonly hospitalUser = inject(PermissionService).hasAnyStoredRole(['ROLE HOSPITAL USER']);
+  readonly mriFile = new FormControl<File | null>(null, Validators.required);
   medicalForm!: FormGroup;
   loading = false;
   backendErrors: any = {};
@@ -134,7 +139,8 @@ export class AddmedicalhistoryComponent implements OnInit, OnDestroy {
         diagnosis_ids: [[], Validators.required],
       }),
       attachment: this.fb.group({
-        history_file: [null],
+        history_file: [null, this.hospitalUser ? Validators.required : null],
+        ...(this.hospitalUser ? { mri_file: this.mriFile } : {}),
       }),
     });
   }
@@ -381,6 +387,8 @@ export class AddmedicalhistoryComponent implements OnInit, OnDestroy {
       formData.append('history_file', this.selectedFile, this.selectedFile.name);
     }
 
+    if (this.mriFile.value) formData.append('mri_file', this.mriFile.value);
+
     this.medicalHistoryService.addMedical(formData).subscribe({
       next: (res: any) => {
         this.loading = false;
@@ -394,7 +402,7 @@ export class AddmedicalhistoryComponent implements OnInit, OnDestroy {
       error: (err) => {
         console.error('Backend error:', err);
         this.backendErrors = err.error?.errors || {};
-        this.uiFeedback.fire('Error', 'Failed to save medical history', 'error');
+        this.uiFeedback.fire('Error', 'Failed to save referral letter', 'error');
         this.loading = false;
       },
     });

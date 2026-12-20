@@ -1,3 +1,5 @@
+import { PermissionService } from '../../../services/authentication/permission.service';
+import { CaseDocumentInputComponent } from '../case-document-input.component';
 import { FormFieldDirective } from '@shared/ui';
 import { SearchableSelectDirective } from '@shared/ui';
 import { FormHeaderComponent } from '@shared/ui';
@@ -38,6 +40,7 @@ import { ViewChild } from '@angular/core';
   selector: 'app-partient-form',
   standalone: true,
   imports: [
+    CaseDocumentInputComponent,
     FormFieldDirective,
     SearchableSelectDirective,
     FormHeaderComponent,
@@ -63,6 +66,8 @@ import { ViewChild } from '@angular/core';
 })
 export class PartientFormComponent implements OnInit {
   private readonly uiFeedback = inject(FeedbackService);
+  readonly hospitalUser = inject(PermissionService).hasAnyStoredRole(['ROLE HOSPITAL USER']);
+  readonly mriFile = new FormControl<File | null>(null, Validators.required);
   patientForm!: FormGroup;
   loading = false;
   isLoadingDiagnoses: boolean = false;
@@ -164,6 +169,7 @@ export class PartientFormComponent implements OnInit {
         position: [''],
       }),
       historyInfo: this.fb.group({
+        ...(this.hospitalUser && !this.data?.patient?.patient_id ? { mri_file: this.mriFile } : {}),
         file_number: ['', Validators.required],
         referring_date: ['', Validators.required],
         reason_id: ['', Validators.required],
@@ -567,7 +573,7 @@ export class PartientFormComponent implements OnInit {
 
     if (!file) {
       this.selectedFile = null;
-      this.fileError = 'History file is required';
+      this.fileError = 'Referral letter is required';
       return;
     }
 
@@ -606,7 +612,7 @@ export class PartientFormComponent implements OnInit {
       this.uiFeedback.fire({
         icon: 'error',
         title: 'Missing File',
-        text: 'Please upload the History PDF file (Max 1MB)',
+        text: 'Please upload the referral letter as a PDF (max 1 MB)',
       });
       return;
     }

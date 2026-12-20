@@ -1,10 +1,11 @@
 import { TableLoad } from '@shared/utils/table-load';
+import { injectRecordChangeHandler } from '../../record-dialog-route';
 import { inject, Component, DestroyRef, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../../environments/environment.prod';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { PartientService } from '../../../services/partient/partient.service';
-import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
+import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { FeedbackService } from '@shared/services/feedback.service';
 import { AddmedicalhistoryComponent } from '../addmedicalhistory/addmedicalhistory.component';
 import { finalize } from 'rxjs';
@@ -22,7 +23,7 @@ import {
   TableRegionComponent,
   EmptyStateComponent,
   FileViewerComponent,
-  PageHeaderComponent,
+  FormHeaderComponent,
   SectionCardComponent,
 } from '@shared/ui';
 
@@ -30,6 +31,7 @@ import {
   selector: 'app-patient-history-table',
   standalone: true,
   imports: [
+    RouterOutlet,
     TableRegionComponent,
     CommonModule,
     MatIconModule,
@@ -40,13 +42,15 @@ import {
     MatTooltipModule,
     MatPaginator,
     EmptyStateComponent,
-    PageHeaderComponent,
+    FormHeaderComponent,
     SectionCardComponent,
   ],
   templateUrl: './patient-history-table.component.html',
   styleUrl: './patient-history-table.component.scss',
 })
 export class PatientHistoryTableComponent implements OnInit {
+  readonly dialogRef = inject(MatDialogRef<PatientHistoryTableComponent>);
+  private readonly recordChanged = injectRecordChangeHandler();
   readonly tableLoad = new TableLoad();
 
   private readonly uiFeedback = inject(FeedbackService);
@@ -220,15 +224,19 @@ export class PatientHistoryTableComponent implements OnInit {
           confirmButtonColor: '#4690eb',
         });
 
-        this.fetchPatientHistory(this.patientId);
+        this.onHistoryChanged();
       }
     });
   }
 
+  onHistoryChanged(): void {
+    this.recordChanged();
+    this.refreshData();
+  }
 
   displayMoreData(data: any) {
     const id = data.patient_histories_id;
-    this.router.navigate(['/pages/patient/patient', id]);
+    this.router.navigate(['history', id], { relativeTo: this.route });
   }
 
   refreshData() {

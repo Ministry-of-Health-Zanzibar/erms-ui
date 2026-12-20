@@ -1,13 +1,43 @@
-:host {
-  display: block;
+:host,
+:host(.mat-mdc-dialog-component-host) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
   color: var(--rms-text);
+  font-family: var(--rms-ui-font-family);
+}
+
+:host > app-table-region {
+  margin: auto 1rem;
+}
+
+.follow-up-records,
+.follow-up-unavailable {
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(0.8rem, 1.6vw, 1.25rem);
+}
+
+.follow-up-unavailable {
+  text-align: center;
+}
+
+.follow-up-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .follow-up-patient-summary {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 0.8fr;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr);
   gap: 0.75rem;
-  margin-top: 1rem;
+  margin-bottom: 1.25rem;
   padding: 0.85rem 1rem;
   border: 1px solid var(--rms-border);
   border-radius: 0.85rem;
@@ -20,6 +50,11 @@
   min-width: 0;
   align-items: center;
   gap: 0.65rem;
+}
+
+.follow-up-patient-summary__identity > div,
+.follow-up-patient-summary__item > div {
+  min-width: 0;
 }
 
 .follow-up-patient-summary__identity {

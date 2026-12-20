@@ -1,5 +1,7 @@
+import { HistoryDocumentsComponent } from '../history-documents.component';
+import { injectRecordChangeHandler } from '../../record-dialog-route';
 import { TableLoad } from '@shared/utils/table-load';
-import { inject, Component, DestroyRef, OnInit } from '@angular/core';
+import { inject, Component, DestroyRef, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,22 +11,36 @@ import { ActivatedRoute } from '@angular/router';
 import { PartientService } from '../../../services/partient/partient.service';
 import { environment } from '../../../../environments/environment.prod';
 import { AddmedicalhistoryComponent } from '../addmedicalhistory/addmedicalhistory.component';
-import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef, MatDialogConfig } from '@angular/material/dialog';
 import { ConversationModalComponent } from '../../referrals/conversation-modal/conversation-modal.component';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 import { getApiErrorMessage } from '@shared/utils/api-error';
-import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
+import { FormHeaderComponent, TableRegionComponent, FileViewerComponent, LoadingStateComponent } from '@shared/ui';
 import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicine-results-card.component';
+import { PermissionService } from '../../../services/authentication/permission.service';
+import { TelemedicineService } from '../../../services/telemedicine/telemedicine.service';
+import { HistoryTelemedicineRequest } from '../telemedicine-routing-dialog/history-telemedicine-request';
 
 @Component({
   selector: 'app-patient-details',
   standalone: true,
   imports: [
+    FormHeaderComponent,
+    LoadingStateComponent,
+    HistoryDocumentsComponent,
     TableRegionComponent,CommonModule, MatIconModule, MatButtonModule, TelemedicineResultsCardComponent],
   templateUrl: './patient-details.component.html',
   styleUrl: './patient-details.component.scss',
 })
 export class PatientDetailsComponent implements OnInit {
+  private readonly telemedicineForm = inject(HistoryTelemedicineRequest);
+  private readonly telemedicine = inject(TelemedicineService);
+  readonly isHospitalUser = inject(PermissionService).isHospitalDoctor();
+  @ViewChild(TelemedicineResultsCardComponent) private results?: TelemedicineResultsCardComponent;
+  submittingRequest = false;
+  private requestedHistoryId?: number;
+  private readonly recordChanged = injectRecordChangeHandler();
+  readonly dialogRef = inject(MatDialogRef, { optional: true });
   readonly tableLoad = new TableLoad();
 
   refreshTable(): void {
@@ -78,6 +94,46 @@ export class PatientDetailsComponent implements OnInit {
     });
   }
 
+  get hasTelemedicineRequest(): boolean {
+    return !!this.medicalHistory?.telemedicine_workflow?.telemedicine_request_id
+      || this.requestedHistoryId === Number(this.medicalHistory?.patient_histories_id);
+  }
+
+  requestTelemedicine(): void {
+    if (!this.isHospitalUser || !this.medicalHistory || this.hasTelemedicineRequest || this.loading || this.submittingRequest) return;
+
+    const historyId = Number(this.medicalHistory.patient_histories_id);
+    this.telemedicineForm.open(this.medicalHistory).pipe(
+      switchMap(payload => {
+        this.submittingRequest = true;
+        return this.telemedicine.createRequest(payload);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.submittingRequest = false),
+    ).subscribe({
+      next: response => {
+        this.recordChanged();
+        this.refreshTelemedicine(historyId);
+        this.uiFeedback.success('Telemedicine request submitted',
+          response?.message || 'The telemedicine request has been sent to the coordinators.');
+      },
+      error: error => {
+        if (error?.status === 409 && Number(error.error?.data?.patient_histories_id) === historyId) {
+          this.refreshTelemedicine(historyId);
+        }
+        this.uiFeedback.error('Telemedicine request failed',
+          getApiErrorMessage(error, 'The telemedicine request could not be submitted.'));
+      },
+    });
+  }
+
+  private refreshTelemedicine(historyId: number): void {
+    if (Number(this.medicalHistory?.patient_histories_id) !== historyId) return;
+    this.requestedHistoryId = historyId;
+    this.fetchPatientHistory(historyId);
+    this.results?.refresh();
+  }
+
   viewPDF(filePath: string) {
     if (!filePath) {
       return;
@@ -127,6 +183,7 @@ export class PatientDetailsComponent implements OnInit {
 
     dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
       if (result && result.success) {
+        this.recordChanged();
         // console.log('✅ New medical history saved:', result.data);
 
         this.uiFeedback.fire({

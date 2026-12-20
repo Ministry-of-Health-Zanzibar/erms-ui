@@ -1,0 +1,37 @@
+:host {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--rms-button-radius);
+  color: var(--rms-button-danger-outline);
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sidebar-logout mat-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  font-size: 1.2rem;
+}
+
+.sidebar-logout:hover,
+.sidebar-logout:focus-visible {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.sidebar-logout:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+:host-context(html.dark) .sidebar-logout {
+  color: #fca5a5;
+}

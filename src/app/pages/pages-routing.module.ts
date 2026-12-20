@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AuthGuard } from '../services/authentication/auth.guard';
+import { followUpRecordsDialog, hospitalHistoryDialog } from './record-dialog-route';
 
 const routes: Routes = [
   {
@@ -10,6 +11,7 @@ const routes: Routes = [
     children: [
       {
         path: 'telemedicine',
+        children: [hospitalHistoryDialog('history/:id'), followUpRecordsDialog()],
         loadComponent: () => import('./telemedicine/telemedicine.component').then(c => c.TelemedicineComponent),
       },
       {

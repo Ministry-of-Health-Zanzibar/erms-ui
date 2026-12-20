@@ -22,7 +22,7 @@ import { MatIcon } from '@angular/material/icon';
 import { VDividerComponent } from '@elementar/components';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { PermissionService } from '../../../services/authentication/permission.service';
 import { ReferralService } from '../../../services/Referral/referral.service';
@@ -47,6 +47,7 @@ import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../
   selector: 'app-view-referrals',
   standalone: true,
   imports: [
+    RouterOutlet,
     TableRegionComponent,
     MatInputModule,
     MatFormFieldModule,

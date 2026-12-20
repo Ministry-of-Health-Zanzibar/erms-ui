@@ -4,3 +4,6 @@
   <emr-page-loading-bar fixed />
 }
 <router-outlet />
+@if (requestActivity.visible()) {
+  <app-loading-state class="request-activity compact" label="Working…" />
+}

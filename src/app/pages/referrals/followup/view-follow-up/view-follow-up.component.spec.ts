@@ -3,11 +3,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ViewFollowUpComponent } from './view-follow-up.component';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { EMPTY, of } from 'rxjs';
 import { FeedbackService } from '@shared/services/feedback.service';
 import { PermissionService } from '../../../../services/authentication/permission.service';
 import { FollowsService } from '../../../../services/Referral/follows.service';
+import { ReferralService } from '../../../../services/Referral/referral.service';
 import { LetterDocumentsService } from '../../../../services/letters/letter-documents.service';
 
 describe('ViewFollowUpComponent', () => {
@@ -48,6 +49,8 @@ describe('ViewFollowUpComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: PermissionService, useValue: permissions },
         { provide: FollowsService, useValue: { getFollowListById: () => of({ data }) } },
+        { provide: ReferralService, useValue: {} },
+        { provide: MatDialogRef, useValue: { keydownEvents: () => EMPTY, close: jasmine.createSpy() } },
         { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } },
         { provide: LetterDocumentsService, useValue: documents },
         { provide: FeedbackService, useValue: { error: jasmine.createSpy('error') } },

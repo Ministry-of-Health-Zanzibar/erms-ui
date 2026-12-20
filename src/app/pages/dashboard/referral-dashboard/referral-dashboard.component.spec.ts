@@ -6,11 +6,11 @@ import { of } from 'rxjs';
 import { StatisticalService } from '../../../services/report/statistical.service';
 import { GraphreportService } from '../../../services/accountants/graphreport.service';
 import { PermissionService } from '../../../services/authentication/permission.service';
-import { FinanceComponent } from './finance.component';
+import { ReferralDashboardComponent } from './referral-dashboard.component';
 
-describe('FinanceComponent', () => {
-  let component: FinanceComponent;
-  let fixture: ComponentFixture<FinanceComponent>;
+describe('ReferralDashboardComponent', () => {
+  let component: ReferralDashboardComponent;
+  let fixture: ComponentFixture<ReferralDashboardComponent>;
   let dashboard: jasmine.SpyObj<StatisticalService>;
   let reports: jasmine.SpyObj<GraphreportService>;
   let router: jasmine.SpyObj<Router>;
@@ -41,7 +41,7 @@ describe('FinanceComponent', () => {
     permission = jasmine.createSpyObj('PermissionService', ['parmissionMatched']);
     permission.parmissionMatched.and.returnValue(true);
     await TestBed.configureTestingModule({
-      imports: [FinanceComponent],
+      imports: [ReferralDashboardComponent],
       providers: [
         { provide: StatisticalService, useValue: dashboard },
         { provide: GraphreportService, useValue: reports },
@@ -49,10 +49,10 @@ describe('FinanceComponent', () => {
         { provide: PermissionService, useValue: permission },
       ],
     })
-    .overrideComponent(FinanceComponent, { remove: { imports: [NgApexchartsModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] } })
+    .overrideComponent(ReferralDashboardComponent, { remove: { imports: [NgApexchartsModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] } })
     .compileComponents();
     
-    fixture = TestBed.createComponent(FinanceComponent);
+    fixture = TestBed.createComponent(ReferralDashboardComponent);
     component = fixture.componentInstance;
     spyOn<any>(component, 'queueSecondaryDashboardLoads');
     fixture.detectChanges();
@@ -60,7 +60,7 @@ describe('FinanceComponent', () => {
 
   afterEach(() => fixture.destroy());
 
-  async function expectPieToFit(card: HTMLElement, data: FinanceComponent['hospitalPie'], chartOptions: ApexChart, labelsWrap = false): Promise<void> {
+  async function expectPieToFit(card: HTMLElement, data: ReferralDashboardComponent['hospitalPie'], chartOptions: ApexChart, labelsWrap = false): Promise<void> {
     const legend = card.querySelector('.referral-pie-legend')!;
     const chart = card.querySelector<HTMLElement>('.referral-pie-chart')!;
     const labels = Array.from(legend.querySelectorAll('.referral-pie-label'));

@@ -1,3 +1,5 @@
+import { HistoryDocumentsComponent } from '../../partient/history-documents.component';
+import { injectRecordChangeHandler } from '../../record-dialog-route';
 import { TableLoad } from '@shared/utils/table-load';
 import { CommonModule } from '@angular/common';
 import { inject, Component, DestroyRef, ViewChild } from '@angular/core';
@@ -5,7 +7,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon, MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -21,7 +23,7 @@ import { ConversationModalComponent } from '../conversation-modal/conversation-m
 import { FlightInformationDialogComponent } from '../flight-information-dialog/flight-information-dialog.component';
 import { combineLatest } from 'rxjs';
 import { getApiErrorMessage } from '@shared/utils/api-error';
-import { TableRegionComponent, FileViewerComponent } from '@shared/ui';
+import { FormHeaderComponent, TableRegionComponent, FileViewerComponent } from '@shared/ui';
 import { LetterDocumentsService, resolveReferralLetterLanguage } from '../../../services/letters/letter-documents.service';
 import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicine-results-card.component';
 
@@ -29,6 +31,8 @@ import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicin
   selector: 'app-referral-details',
   standalone: true,
   imports: [
+    FormHeaderComponent,
+    HistoryDocumentsComponent,
     TableRegionComponent,
     CommonModule,
     MatButtonModule,
@@ -51,6 +55,8 @@ import { TelemedicineResultsCardComponent } from '../../telemedicine/telemedicin
 })
 
 export class ReferralDetailsComponent {
+  private readonly recordChanged = injectRecordChangeHandler();
+  readonly dialogRef = inject(MatDialogRef, { optional: true });
   readonly tableLoad = new TableLoad();
 
   private readonly uiFeedback = inject(FeedbackService);
@@ -84,6 +90,10 @@ export class ReferralDetailsComponent {
   ) {}
 
   ngOnInit() {
+
+    this.dialogRef?.keydownEvents().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
+      if (event.key === 'Escape' && this.showFlightInformation) this.flightInformationDialog?.close();
+    });
 
     combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
       takeUntilDestroyed(this.destroyRef)
@@ -167,10 +177,15 @@ export class ReferralDetailsComponent {
     });
   
     dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
-      if (result) {
-        this.getMoreData();
+      if (result === true) {
+        this.refreshAfterChange();
       }
     });
+  }
+
+  private refreshAfterChange(): void {
+    this.recordChanged();
+    this.getMoreData();
   }
 
   openFlightInformationPopup(referral: any): void {
@@ -180,10 +195,12 @@ export class ReferralDetailsComponent {
 
     this.selectedFlight = this.latestFlight(referral);
     this.showFlightInformation = true;
+    if (this.dialogRef) this.dialogRef.disableClose = true;
   }
 
   closeFlightInformation(): void {
     this.showFlightInformation = false;
+    if (this.dialogRef) this.dialogRef.disableClose = false;
     this.selectedFlight = null;
   }
 
@@ -200,7 +217,7 @@ export class ReferralDetailsComponent {
     ).subscribe({
       next: () => {
         this.closeFlightInformation();
-        this.getMoreData();
+        this.refreshAfterChange();
 
         this.uiFeedback.fire({
           icon: 'success',
@@ -275,7 +292,7 @@ export class ReferralDetailsComponent {
     this.documents.openBoardedOutLetter(Number(historyId), 'sw', data?.patient?.name).subscribe({
       next: (viewerRef) => viewerRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
         if (result?.printed) {
-          this.getMoreData();
+          this.refreshAfterChange();
         }
       }),
       error: (error: unknown) => this.uiFeedback.error(
@@ -305,7 +322,7 @@ export class ReferralDetailsComponent {
     ).subscribe({
       next: (viewerRef) => viewerRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
         if (result?.printed) {
-          this.getMoreData();
+          this.refreshAfterChange();
         }
       }),
       error: (error: unknown) => this.uiFeedback.error(

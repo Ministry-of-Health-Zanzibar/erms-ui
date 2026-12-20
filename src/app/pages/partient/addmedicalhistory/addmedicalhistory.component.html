@@ -1,7 +1,7 @@
 <div class="medical-history-dialog">
   <app-form-header
-    eyebrow="Patient medical history"
-    title="Add medical history"
+    eyebrow="Patient referral letter"
+    title="Add referral letter"
     description="Complete the record in three short steps."
     icon="medical_information"
     [closable]="true"
@@ -21,7 +21,7 @@
             <div>
               <p>Step one</p>
               <h3>Referral details</h3>
-              <span>Enter the basic information for this medical history.</span>
+              <span>Enter the basic information for this referral letter.</span>
             </div>
           </div>
 
@@ -263,7 +263,7 @@
             <div>
               <p>Step three</p>
               <h3>Supporting file and review</h3>
-              <span>Attach a file if available, review the record, and save it.</span>
+              <span>{{ hospitalUser ? 'Attach the referral letter and MRI report, then review and save.' : 'Attach a file if available, review the record, and save it.' }}</span>
             </div>
           </div>
 
@@ -278,17 +278,19 @@
               <mat-icon>upload_file</mat-icon>
             </span>
             <span class="medical-history-upload__copy">
-              <strong>{{ selectedFile?.name || 'Upload medical history file' }}</strong>
-              <small>PDF, JPG, JPEG, or PNG · optional</small>
+              <strong>{{ selectedFile?.name || 'Upload referral letter file' }}</strong>
+              <small>PDF, JPG, JPEG, or PNG · {{ hospitalUser ? 'required' : 'optional' }}</small>
             </span>
             <span class="medical-history-upload__action">Choose file</span>
           </label>
+
+          <app-case-document-input *ngIf="hospitalUser" label="MRI report" [control]="mriFile" />
 
           <div class="medical-history-review">
             <div class="medical-history-review__heading">
               <div>
                 <p>Ready to save?</p>
-                <h3>Review medical history</h3>
+                <h3>Review referral letter</h3>
               </div>
               <mat-icon>fact_check</mat-icon>
             </div>
@@ -329,7 +331,7 @@
                 [disabled]="medicalForm.invalid || loading"
               >
                 <mat-icon>{{ loading ? 'hourglass_top' : 'save' }}</mat-icon>
-                {{ loading ? 'Saving…' : 'Save medical history' }}
+                {{ loading ? 'Saving…' : 'Save referral letter' }}
               </button>
             </div>
           </div>

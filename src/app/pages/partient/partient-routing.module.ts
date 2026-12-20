@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+import { hospitalHistoryDialog, patientHistoryDialog, patientHistoryTableDialog } from '../record-dialog-route';
 
 const routes: Routes = [
   {
@@ -50,6 +51,7 @@ const routes: Routes = [
   },
   {
     path: 'bodylist/:id',
+    children: [hospitalHistoryDialog('history/:id')],
     loadComponent: () =>
       import('./body-list-more/body-list-more.component').then(
         (c) => c.BodyListMoreComponent
@@ -57,38 +59,24 @@ const routes: Routes = [
   },
 
   {
-    path: 'partient',
+    // Keep the same list mounted for both existing patient URLs.
+    path: '',
+    children: [
+      { path: 'partient', pathMatch: 'full', children: [] },
+      patientHistoryTableDialog(),
+    ],
     loadComponent: () =>
       import('./patiant/patiant.component').then((c) => c.PatiantComponent),
   },
   {
     path: 'patientfromhospital',
+    children: [hospitalHistoryDialog(':id')],
     loadComponent:()=>import('./viewpatientfromhospital/viewpatientfromhospital.component').then(c=>c.ViewpatientfromhospitalComponent)
 
   },
 
 
-   {
-    path: 'patient/:id',
-    loadComponent: () =>
-      import('./patient-details/patient-details.component').then(
-        (c) => c.PatientDetailsComponent
-      ),
-  },
-
-
-   {
-    path: 'patient-table/:id',
-    loadComponent: () =>
-      import('./patient-history-table/patient-history-table.component').then(
-        (c) => c.PatientHistoryTableComponent
-      ),
-  },
-  {
-    path:'patientfromhospital/:id',
-    loadComponent:()=>import('./viewpatientfromhospitalbyid/viewpatientfromhospitalbyid.component').then(c=>c.ViewpatientfromhospitalbyidComponent)
-
-  },
+  patientHistoryDialog('patient/:id', '/pages/patient/partient'),
 
 
    {

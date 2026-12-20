@@ -18,6 +18,7 @@ import { environment } from '../environments/environment';
 import { LocationStrategy, HashLocationStrategy } from '@angular/common';
 import { authInterceptor } from '@core/authentication/auth.interceptor';
 import { httpCacheInterceptor } from '@core/http-cache.interceptor';
+import { requestActivityInterceptor } from '@core/request-activity.interceptor';
 
 export function initializeApp() {
   const envService = inject(EnvironmentService);
@@ -30,7 +31,7 @@ export function initializeApp() {
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor, httpCacheInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, requestActivityInterceptor, httpCacheInterceptor])),
     provideRouter(routes, withViewTransitions()),
     provideClientHydration(),
     provideAnimationsAsync(),

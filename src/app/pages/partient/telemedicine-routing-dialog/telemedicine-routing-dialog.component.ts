@@ -1,18 +1,21 @@
+import { CaseDocumentInputComponent } from '../case-document-input.component';
 import { FormFieldDirective } from '@shared/ui';
 import { FormHeaderComponent } from '@shared/ui';
 import { CommonModule } from '@angular/common';
 import { Component, Inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
 
 @Component({
   selector: 'app-telemedicine-routing-dialog',
   standalone: true,
   imports: [
+    CaseDocumentInputComponent,
     FormFieldDirective,
     FormHeaderComponent,
     CommonModule,
@@ -22,6 +25,7 @@ import { MatInputModule } from '@angular/material/input';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatRadioModule,
   ],
   templateUrl: './telemedicine-routing-dialog.component.html',
   styleUrl: './telemedicine-routing-dialog.component.scss',
@@ -30,9 +34,11 @@ export class TelemedicineRoutingDialogComponent {
   hospitalReportFile: File | null = null;
 
   readonly form = this.formBuilder.group({
-    telemedicine_reason: ['', [Validators.required, Validators.maxLength(4000)]],
+    telemedicine_reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(4000)]],
     hospital_report_text: ['', Validators.maxLength(20000)],
     next_appointment_date: [''],
+    identityType: new FormControl<'birth_file' | 'passport_file' | null>(null, Validators.required),
+    identityFile: new FormControl<File | null>(null, Validators.required),
   });
 
   constructor(
@@ -65,6 +71,7 @@ export class TelemedicineRoutingDialogComponent {
       hospital_report_text: hospitalReport,
       next_appointment_date: value.next_appointment_date || '',
       hospital_report_file: this.hospitalReportFile,
+      ...(!this.isHospitalFollowUp && value.identityType ? { [value.identityType]: value.identityFile } : {}),
     });
   }
 

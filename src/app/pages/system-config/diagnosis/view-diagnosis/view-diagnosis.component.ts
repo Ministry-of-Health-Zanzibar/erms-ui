@@ -1,20 +1,16 @@
 import { TableLoad } from '@shared/utils/table-load';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { TableRegionComponent, FormFieldDirective } from '@shared/ui';
 import { CommonModule } from '@angular/common';
-import { inject, Component, ViewChild } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { MatAnchor, MatButton, MatIconButton, MatMiniFabButton } from '@angular/material/button';
-import { MatDivider } from '@angular/material/divider';
+import { inject, Component } from '@angular/core';
+import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltip } from '@angular/material/tooltip';
-import { Router, RouterLink } from '@angular/router';
-import { UploadAreaComponent, VDividerComponent } from '@elementar/components';
+import { Router } from '@angular/router';
+import { VDividerComponent } from '@elementar/components';
 import { Subject, takeUntil } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { PermissionService } from '../../../../services/authentication/permission.service';
@@ -23,8 +19,10 @@ import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { AddDiagnosisComponent } from '../add-diagnosis/add-diagnosis.component';
 import { UploadDiagnosisComponent } from '../upload-diagnosis/upload-diagnosis.component';
 import { FeedbackService } from '@shared/services/feedback.service';
-import { PageEvent } from '@angular/material/paginator';
-import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableToolbarComponent } from '@shared/ui';
+import {
+  EmptyStateComponent, FormFieldDirective, PageHeaderComponent,
+  SectionCardComponent, TableRegionComponent, TableToolbarComponent,
+} from '@shared/ui';
 
 @Component({
   selector: 'app-view-diagnosis',
@@ -37,10 +35,11 @@ import { EmptyStateComponent, PageHeaderComponent, SectionCardComponent, TableTo
     CommonModule,
     MatTableModule,
     MatPaginatorModule,
-    MatIconButton,
+    MatIcon,
+    MatButton,
+    VDividerComponent,
     MatTooltip,
     MatSlideToggleModule,
-    FormsModule,
     EmptyStateComponent,
     PageHeaderComponent,
     SectionCardComponent,
@@ -56,8 +55,6 @@ export class ViewDiagnosisComponent {
 
   private readonly onDestroy = new Subject<void>()
   private readonly searchChanged = new Subject<string>();
-  loading = false;
-  errorMessage = '';
   totalItems = 0;
   pageSize = 25;
   currentPage = 1;
@@ -65,9 +62,6 @@ export class ViewDiagnosisComponent {
 
   displayedColumns: string[] = ['id','code','name','action'];
   dataSource: MatTableDataSource<any> = new MatTableDataSource();
-
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
 
   constructor(public permission: PermissionService,
     public diagnosisService: DiagnosisService,
@@ -93,8 +87,6 @@ export class ViewDiagnosisComponent {
   }
 
   getDiagnosis() {
-    this.loading = true;
-    this.errorMessage = '';
     this.diagnosisService
       .getDiagnosises({
         page: this.currentPage,
@@ -102,28 +94,20 @@ export class ViewDiagnosisComponent {
         search: this.searchTerm,
       })
       .pipe(this.tableLoad.latest(), takeUntil(this.onDestroy))
-      .subscribe(
-        (response: any) => {
-          this.loading = false;
-
-          if(response.statusCode === 200){
+      .subscribe({
+        next: (response: any) => {
+          if (response.statusCode === 200) {
             const extractedData = response.data?.data || response.data || (Array.isArray(response) ? response : []);
-            
             this.dataSource.data = extractedData;
-            this.dataSource.sort = this.sort;
             this.totalItems = response.meta?.total ?? response.data?.total ?? extractedData.length;
           }
 
-          if(response.statusCode === 401){
+          if (response.statusCode === 401) {
             this.route.navigateByUrl('/');
           }
         },
-        error => {
-          this.loading = false;
-          console.error(error);
-          this.errorMessage = error?.error?.message || 'Unable to load diagnoses. Please try again.';
-        }
-      );
+        error: error => console.error('Failed to load diagnoses.', error),
+      });
   }
 
   applyFilter(event: Event) {

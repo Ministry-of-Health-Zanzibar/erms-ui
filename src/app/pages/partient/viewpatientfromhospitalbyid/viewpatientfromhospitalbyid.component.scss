@@ -1,7 +1,6 @@
 @use '../patient-details/patient-details.component' as *;
 
 .workflow-actions {
-  max-width: 52rem;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
@@ -15,9 +14,14 @@
   border: 1px solid rgb(255 255 255 / 0.2) !important;
   border-radius: var(--rms-button-radius) !important;
   color: var(--rms-button-primary-foreground) !important;
-  box-shadow: 0 7px 18px rgb(2 6 23 / 0.14);
+  box-shadow: none;
   font-size: var(--rms-button-font-size);
   font-weight: var(--rms-button-font-weight);
+}
+
+a.workflow-button {
+  color: var(--rms-text) !important;
+  border-color: var(--rms-border-strong) !important;
 }
 
 .workflow-button--primary {
@@ -37,12 +41,12 @@
   min-height: var(--rms-button-height);
   align-items: center;
   gap: 0.4rem;
-  max-width: 22rem;
+  flex-basis: 100%;
   padding: 0.45rem 0.7rem;
   border: 1px solid color-mix(in srgb, var(--rms-button-accent-background) 35%, transparent);
   border-radius: var(--rms-control-radius);
   background: color-mix(in srgb, var(--rms-button-accent-background) 12%, transparent);
-  color: var(--rms-button-primary-foreground);
+  color: var(--rms-text);
   font-size: 0.74rem;
   font-weight: 700;
   line-height: 1.35;
@@ -485,10 +489,6 @@
 }
 
 @media (max-width: 900px) {
-  .workflow-actions {
-    max-width: none;
-  }
-
   .member-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -501,7 +501,6 @@
     justify-content: stretch;
   }
 
-  .workflow-actions .record-chip,
   .workflow-actions .conversation-button,
   .workflow-actions .workflow-button {
     flex: 1 1 auto;
@@ -530,7 +529,6 @@
     flex-direction: column;
   }
 
-  .workflow-actions .record-chip,
   .workflow-actions .conversation-button,
   .workflow-actions .workflow-button {
     width: 100%;

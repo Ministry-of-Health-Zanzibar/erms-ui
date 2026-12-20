@@ -549,6 +549,8 @@
 .signin-auth-panel {
   position: relative;
   isolation: isolate;
+  box-sizing: border-box;
+  overflow: clip;
   padding: clamp(1.25rem, 4vw, 3.5rem);
   background:
     radial-gradient(circle at 12% 8%, rgb(14 165 163 / 0.2), transparent 30%),
@@ -666,20 +668,72 @@
   }
 }
 
-@media (min-width: 901px) and (max-height: 760px) {
+@media (max-height: 960px) {
+  .signin-auth-panel {
+    --signin-spacing: clamp(0.625rem, 10dvh - 3.25rem, 2rem);
+    padding-block: 0.75rem;
+  }
+
   .signin-auth-content {
-    padding-block: 1.5rem;
+    padding-block: calc(1.5 * var(--signin-spacing));
   }
 
   .signin-brand {
-    margin-bottom: 2rem;
+    margin-bottom: calc(1.25 * var(--signin-spacing));
+  }
+
+  .signin-divider {
+    margin-block: calc(0.75 * var(--signin-spacing));
   }
 
   .signin-support {
-    margin-top: 1.5rem;
+    margin-top: var(--signin-spacing);
+    padding-top: calc(0.75 * var(--signin-spacing));
   }
 
   .signin-footer {
-    margin-top: 1rem;
+    margin-top: calc(0.75 * var(--signin-spacing));
+  }
+}
+
+@media (max-height: 680px) {
+  .signin-heading h1 {
+    font-size: 1.85rem;
+  }
+
+  .signin-heading > p:last-child {
+    margin-top: 0.4rem;
+    line-height: 1.4;
+  }
+
+  .signin-form {
+    gap: 0.55rem;
+  }
+
+  .signin-submit {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 480px) and (max-height: 960px) {
+  .signin-auth-content {
+    padding-inline: 1rem;
+  }
+
+  .signin-support__heading {
+    flex-flow: row wrap;
+    align-items: baseline;
+  }
+}
+
+@media (max-height: 600px) {
+  .signin-auth-panel {
+    padding: 0.5rem;
+  }
+
+  .signin-brand__logo {
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-basis: 2.75rem;
   }
 }

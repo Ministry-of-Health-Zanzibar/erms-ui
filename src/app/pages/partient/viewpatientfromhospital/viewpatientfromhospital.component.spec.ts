@@ -84,13 +84,13 @@ describe('ViewpatientfromhospitalComponent', () => {
     flush();
   }));
 
-  it('retains search and status when changing pages or refreshing and explains empty filtered results', fakeAsync(() => {
+  it('retains the current page, search and status on refresh and explains empty filtered results', fakeAsync(() => {
     component.searchTerm = 'Ali';
     component.onStatusChange('requested');
     component.pageChanged({ pageIndex: 2, pageSize: 25, length: 80, previousPageIndex: 0 });
     expect(getHistories.calls.mostRecent().args[0]).toEqual({ page: 3, per_page: 25, search: 'Ali', status: 'requested' });
     component.renew();
-    expect(getHistories.calls.mostRecent().args[0]).toEqual({ page: 1, per_page: 25, search: 'Ali', status: 'requested' });
+    expect(getHistories.calls.mostRecent().args[0]).toEqual({ page: 3, per_page: 25, search: 'Ali', status: 'requested' });
     fixture.detectChanges(); flush(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No patients match your filters.');
     flush();

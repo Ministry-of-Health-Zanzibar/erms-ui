@@ -3,9 +3,13 @@
   [class.ui-loading-state--overlay]="overlay"
   role="status"
   aria-live="polite"
-  aria-busy="true"
+  aria-atomic="true"
 >
   <div class="ui-loading-state__panel">
+    <svg class="ui-loading-state__spinner" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true">
+      <circle cx="20" cy="20" r="16" opacity=".16" />
+      <circle cx="20" cy="20" r="16" stroke-dasharray="64 37" stroke-linecap="round" />
+    </svg>
     <span>{{ label }}</span>
   </div>
 </div>

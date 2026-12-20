@@ -1,6 +1,25 @@
 //@import "../projects/components/styles/fonts/default";
 @import "../projects/components/styles/themes/default";
 
+app-loading-state.request-activity {
+  position: fixed;
+  z-index: 1100;
+  top: calc(env(safe-area-inset-top, 0px) + 0.875rem);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  border: 1px solid var(--rms-border);
+  border-radius: 2rem;
+  background: var(--rms-surface, white);
+  box-shadow: 0 4px 18px rgb(15 23 42 / 0.14);
+}
+
+// Prefer the contextual indicator in a table, dialog or document preview.
+body:has(app-loading-state:not(.request-activity), mat-progress-spinner, .ui-button__spinner,
+  .signin-submit__spinner, .letter-branding-dialog__spinner, .add-patients-dialog__spinner) app-loading-state.request-activity {
+  display: none;
+}
+
 :root {
   color-scheme: light;
   --rms-control-radius: 0.25rem;
@@ -705,6 +724,14 @@ html.dark #print-section {
   padding: 0 !important;
   overflow: hidden !important;
   max-height: calc(100vh - 32px) !important;
+}
+
+.record-details-dialog .mat-mdc-dialog-surface {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--rms-border);
+  background: var(--rms-surface-subtle);
+  box-shadow: 0 20px 70px rgb(15 23 42 / 0.28);
 }
 
 .patient-form-dialog .mat-mdc-dialog-surface,

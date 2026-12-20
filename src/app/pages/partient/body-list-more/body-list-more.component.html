@@ -259,3 +259,5 @@
   />
 
 </div>
+
+<router-outlet (deactivate)="$event.changed && refreshBoard()" />

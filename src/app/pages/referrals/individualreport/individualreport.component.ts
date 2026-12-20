@@ -1,13 +1,15 @@
 import { TableLoad } from '@shared/utils/table-load';
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import {
   TableRegionComponent,
   EmptyStateComponent,
-  PageHeaderComponent,
+  FormHeaderComponent,
   SectionCardComponent,
 } from '@shared/ui';
 import { ReferralService } from '../../../services/Referral/referral.service';
@@ -18,17 +20,18 @@ import { ReferralService } from '../../../services/Referral/referral.service';
   imports: [
     TableRegionComponent,
     CommonModule,
-    RouterLink,
     MatButtonModule,
     MatIcon,
     EmptyStateComponent,
-    PageHeaderComponent,
+    FormHeaderComponent,
     SectionCardComponent,
   ],
   templateUrl: './individualreport.component.html',
   styleUrl: './individualreport.component.scss',
 })
 export class IndividualreportComponent implements OnInit {
+  readonly dialogRef = inject(MatDialogRef<IndividualreportComponent>);
+  private readonly destroyRef = inject(DestroyRef);
   readonly tableLoad = new TableLoad();
 
   referral: any;
@@ -55,7 +58,10 @@ export class IndividualreportComponent implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.referralService.getReportById(id).pipe(this.tableLoad.latest()).subscribe({
+    this.referralService.getReportById(id).pipe(
+      this.tableLoad.latest(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: (res: any) => {
         this.referral = res.data;
         this.isLoading = false;

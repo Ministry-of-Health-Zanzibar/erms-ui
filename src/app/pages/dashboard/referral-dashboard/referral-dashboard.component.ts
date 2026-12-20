@@ -1,5 +1,5 @@
 import { TableLoad } from '@shared/utils/table-load';
-import { TableRegionComponent } from '@shared/ui';
+import { LoadingStateComponent, TableRegionComponent } from '@shared/ui';
 
 import { ChangeDetectorRef, Component, ElementRef, inject, NgZone, OnDestroy, OnInit, PLATFORM_ID, ViewChild } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -202,6 +202,7 @@ interface ReferralPie {
 @Component({
   standalone: true,
   imports: [
+    LoadingStateComponent,
     TableRegionComponent,
     CommonModule,
     MatButtonModule,
@@ -212,10 +213,10 @@ interface ReferralPie {
     MatCheckboxModule,
     NgApexchartsModule,
   ],
-  templateUrl: './finance.component.html',
-  styleUrls: ['./finance.component.scss'],
+  templateUrl: './referral-dashboard.component.html',
+  styleUrls: ['./referral-dashboard.component.scss'],
 })
-export class FinanceComponent implements OnInit, OnDestroy {
+export class ReferralDashboardComponent implements OnInit, OnDestroy {
   readonly tableLoad = new TableLoad();
 
   referral: any = {};
