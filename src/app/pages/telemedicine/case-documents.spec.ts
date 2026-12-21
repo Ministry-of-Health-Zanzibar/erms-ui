@@ -63,10 +63,10 @@ describe('Telemedicine case documents', () => {
     mri.querySelector('button').click();
     fixture.detectChanges();
     expect(form.mriFile.hasError('required')).toBeTrue();
-    expect(cards[1].textContent).toContain('MRI report (required)');
+    expect(cards[1].textContent).toContain('Investigation result (required)');
   });
 
-  it('requires the MRI report for hospital registration and sends both files', () => {
+  it('requires the investigation result for hospital registration and sends both files', () => {
     const form = TestBed.createComponent(PartientFormComponent).componentInstance;
     form['initForm']();
     const history = new File(['history'], 'history.pdf');

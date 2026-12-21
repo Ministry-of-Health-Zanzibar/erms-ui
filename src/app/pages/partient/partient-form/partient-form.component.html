@@ -332,10 +332,10 @@
                     attached: selectedFile || historyFileUrl
                   }" />
                 </label>
-                <app-case-document-input *ngIf="hospitalUser && !isEditMode" label="MRI report" [control]="mriFile" [customPicker]="true">
+                <app-case-document-input *ngIf="hospitalUser && !isEditMode" label="Investigation result" [control]="mriFile" [customPicker]="true">
                   <span class="patient-upload">
                     <ng-container *ngTemplateOutlet="uploadContent; context: {
-                      title: mriFile.value?.name || 'MRI report (required)',
+                      title: mriFile.value?.name || 'Investigation result (required)',
                       hint: mriFile.value && mriFile.valid ? 'Ready to be uploaded with this record.' : 'PDF, JPG or PNG · up to 2 MB',
                       attached: mriFile.value
                     }" />

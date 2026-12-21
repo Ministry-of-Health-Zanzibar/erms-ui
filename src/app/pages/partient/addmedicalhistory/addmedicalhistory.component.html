@@ -263,7 +263,7 @@
             <div>
               <p>Step three</p>
               <h3>Supporting file and review</h3>
-              <span>{{ hospitalUser ? 'Attach the referral letter and MRI report, then review and save.' : 'Attach a file if available, review the record, and save it.' }}</span>
+              <span>{{ hospitalUser ? 'Attach the referral letter and investigation result, then review and save.' : 'Attach a file if available, review the record, and save it.' }}</span>
             </div>
           </div>
 
@@ -284,7 +284,7 @@
             <span class="medical-history-upload__action">Choose file</span>
           </label>
 
-          <app-case-document-input *ngIf="hospitalUser" label="MRI report" [control]="mriFile" />
+          <app-case-document-input *ngIf="hospitalUser" label="Investigation result" [control]="mriFile" />
 
           <div class="medical-history-review">
             <div class="medical-history-review__heading">
