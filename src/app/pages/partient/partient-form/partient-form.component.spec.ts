@@ -5,6 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatStepper } from '@angular/material/stepper';
 import { of } from 'rxjs';
 import { FeedbackService } from '@shared/services/feedback.service';
+import { PermissionService } from '../../../services/authentication/permission.service';
 import { PartientService } from '../../../services/partient/partient.service';
 import { LocationService } from '../../../services/system-configuration/location.service';
 import { ReasonsService } from '../../../services/system-configuration/reasons.service';
@@ -23,6 +24,7 @@ describe('PartientFormComponent', () => {
       imports: [PartientFormComponent, NoopAnimationsModule],
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: {} },
+        { provide: PermissionService, useValue: { hasAnyStoredRole: () => false } },
         { provide: MatDialogRef, useValue: { close: jasmine.createSpy('close') } },
         { provide: FeedbackService, useValue: { fire: jasmine.createSpy('fire'), toast: jasmine.createSpy('toast') } },
         { provide: PartientService, useValue: patients },
@@ -73,6 +75,39 @@ describe('PartientFormComponent', () => {
     flush();
   }));
 
+  it('preserves special characters in the Step 2 referral letter when registering a patient', () => {
+    patients.addPartient.and.returnValue(of({}));
+    component.patientForm.patchValue({
+      basicInfo: {
+        name: 'Sample', matibabu_card: '123456789012', zan_id: '123456789',
+        date_of_birth: new Date(1990, 0, 1), gender: 'Male', phone: '0777000000', location_id: 1,
+      },
+      historyInfo: { referring_date: new Date(), reason_id: component.customReasonOption, diagnosis_ids: [1] },
+    }, { emitEvent: false });
+    component.onReasonChange(component.customReasonOption);
+    fixture.detectChanges();
+    const fields = {
+      file_number: 'REF/26-#01(A)',
+      custom_reason: "ENT & O'Brien’s review + follow-up",
+      history_of_presenting_illness: 'Pain < 2 days, fever ≥ 38°C',
+      physical_findings: 'SpO₂ 97% | BP 120/80 mmHg',
+      investigations: 'Na⁺ 140 mmol/L, WBC > 10 × 10⁹/L',
+      management_done: 'O₂ @ 2 L/min + 5 µg ± 1 µg',
+    };
+    for (const [key, value] of Object.entries(fields)) {
+      const input = fixture.nativeElement.querySelector(`[formControlName="${key}"]`);
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    component.selectedFile = new File(['test'], 'referral.pdf', { type: 'application/pdf' });
+    component.onSubmit();
+    expect(patients.addPartient).toHaveBeenCalledTimes(1);
+    const data: FormData = patients.addPartient.calls.mostRecent().args[0];
+    for (const [key, value] of Object.entries(fields)) {
+      expect(data.get(key)).withContext(key).toBe(value);
+    }
+  });
+
   it('shows card and ID format guidance only after invalid fields have been touched', fakeAsync(() => {
     const card = component.patientForm.get('basicInfo.matibabu_card')!;
     const id = component.patientForm.get('basicInfo.zan_id')!;
@@ -118,7 +153,7 @@ describe('PartientFormComponent', () => {
     expect(footer.closest('form')).toBeTruthy();
     expect(footer.textContent).toContain('Step 1 of 3');
     expect(footerButton('Cancel')).toBeTruthy();
-    expect(footerButton('Continue to medical history')).toBeTruthy();
+    expect(footerButton('Continue to referral letter')).toBeTruthy();
     const footerTop = footer.getBoundingClientRect().top;
     body.scrollTop = body.scrollHeight;
     expect(footer.getBoundingClientRect().top).toBe(footerTop);
@@ -129,7 +164,7 @@ describe('PartientFormComponent', () => {
 
   it('preserves linear validation and adjusts height as Back/Continue changes the active step', fakeAsync(() => {
     const stepper = fixture.debugElement.query(By.directive(MatStepper)).componentInstance as MatStepper;
-    footerButton('Continue to medical history').click(); fixture.detectChanges(); flush();
+    footerButton('Continue to referral letter').click(); fixture.detectChanges(); flush();
     expect(stepper.selectedIndex).toBe(0);
 
     component.patientForm.get('basicInfo')!.patchValue({
@@ -137,7 +172,7 @@ describe('PartientFormComponent', () => {
       date_of_birth: new Date(1990, 0, 1), gender: 'Male', phone: '0777000000', location_id: 1,
     }, { emitEvent: false });
     fixture.detectChanges();
-    footerButton('Continue to medical history').click(); fixture.detectChanges(); flush(); fixture.detectChanges();
+    footerButton('Continue to referral letter').click(); fixture.detectChanges(); flush(); fixture.detectChanges();
     expect(stepper.selectedIndex).toBe(1);
     footerButton('Continue to coverage').click(); fixture.detectChanges(); flush();
     expect(stepper.selectedIndex).toBe(1);
