@@ -319,33 +319,45 @@
                 <span class="patient-upload__action">{{ attached ? 'Choose another' : 'Choose file' }}</span>
               </ng-template>
 
-              <div [class.patient-uploads]="hospitalUser && !isEditMode">
-                <label class="patient-upload" for="history-file-input">
-                  <input
-                    id="history-file-input"
-                    type="file"
-                    accept="application/pdf"
-                    (change)="onFileSelected($event)" />
-                  <ng-container *ngTemplateOutlet="uploadContent; context: {
-                    title: selectedFile?.name || (historyFileUrl ? 'Existing referral letter attached' : 'Upload referral letter PDF'),
-                    hint: selectedFile ? 'Ready to be uploaded with this record.' : 'PDF format · maximum size 1 MB',
-                    attached: selectedFile || historyFileUrl
-                  }" />
-                </label>
-                <app-case-document-input *ngIf="hospitalUser && !isEditMode" label="Investigation result" [control]="mriFile" [customPicker]="true">
-                  <span class="patient-upload">
+              <div [class.patient-uploads]="hospitalUser">
+                <div>
+                  <label class="patient-upload" for="history-file-input">
+                    <input #letterInput id="history-file-input" type="file" accept="application/pdf"
+                           (change)="onFileSelected($event)" />
                     <ng-container *ngTemplateOutlet="uploadContent; context: {
-                      title: mriFile.value?.name || 'Investigation result (required)',
-                      hint: mriFile.value && mriFile.valid ? 'Ready to be uploaded with this record.' : 'PDF, JPG or PNG · up to 2 MB',
-                      attached: mriFile.value
+                      title: selectedFile?.name || (historyFileUrl ? 'Referral letter' : 'Upload referral letter PDF'),
+                      hint: selectedFile ? 'Ready to be uploaded with this record.' : (historyFileUrl ? 'Attached · PDF up to 1 MB' : 'PDF format · maximum size 1 MB'),
+                      attached: selectedFile || historyFileUrl
                     }" />
-                  </span>
-                </app-case-document-input>
+                  </label>
+                  <app-history-documents *ngIf="isEditMode && historyFileUrl && historyId"
+                    [recordId]="historyId" [editPatientId]="id"
+                    [documents]="[{key: 'history_file', label: 'Referral letter', available: true}]" />
+                  <button *ngIf="isEditMode && (selectedFile || fileError)" type="button" mat-button
+                          (click)="letterInput.value = ''; selectedFile = null; fileError = ''">
+                    Cancel selection
+                  </button>
+                  <p *ngIf="fileError" class="patient-upload__error" role="alert">
+                    <mat-icon>error_outline</mat-icon>
+                    {{ fileError }}
+                  </p>
+                </div>
+                <div *ngIf="hospitalUser">
+                  <app-case-document-input label="Investigation result" [control]="mriFile" [customPicker]="true"
+                                           [replacing]="hasInvestigationResult">
+                    <span class="patient-upload">
+                      <ng-container *ngTemplateOutlet="uploadContent; context: {
+                        title: mriFile.value?.name || (hasInvestigationResult ? 'Investigation result' : 'Investigation result (required)'),
+                        hint: mriFile.value && mriFile.valid ? 'Ready to be uploaded with this record.' : (hasInvestigationResult ? 'Attached · PDF, JPG or PNG up to 2 MB' : 'PDF, JPG or PNG · up to 2 MB'),
+                        attached: mriFile.value || hasInvestigationResult
+                      }" />
+                    </span>
+                  </app-case-document-input>
+                  <app-history-documents *ngIf="hasInvestigationResult && historyId"
+                    [recordId]="historyId" [editPatientId]="id"
+                    [documents]="[{key: 'mri_file', label: 'Investigation result', available: true}]" />
+                </div>
               </div>
-              <p *ngIf="fileError" class="patient-upload__error">
-                <mat-icon>error_outline</mat-icon>
-                {{ fileError }}
-              </p>
               <p class="patient-upload__help">
                 <mat-icon>verified</mat-icon>
                 Attach the latest referral letter for clinical review.
@@ -452,7 +464,7 @@
         Back
       </button>
       <button mat-flat-button color="primary" type="button" *ngIf="stepper.selectedIndex < 2"
-        (click)="stepper.next()" [disabled]="loading || (stepper.selectedIndex === 0 && isEligible)">
+        (click)="stepper.next()" [disabled]="loading || (stepper.selectedIndex === 0 && isEligible) || (isEditMode && stepper.selectedIndex === 1 && !!fileError)">
         {{ stepper.selectedIndex === 0 ? 'Continue to referral letter' : 'Continue to coverage' }}
         <mat-icon>arrow_forward</mat-icon>
       </button>

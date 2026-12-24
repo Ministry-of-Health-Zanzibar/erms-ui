@@ -316,13 +316,14 @@
   margin-top: 0.65rem;
 }
 
+.patient-uploads > div,
 .patient-uploads .patient-upload,
-.patient-uploads > app-case-document-input {
+.patient-uploads app-case-document-input {
   min-width: 0;
   margin: 0;
 }
 
-.patient-uploads > app-case-document-input {
+.patient-uploads app-case-document-input {
   padding: 0;
   border: 0;
 }

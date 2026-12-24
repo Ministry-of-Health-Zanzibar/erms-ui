@@ -148,7 +148,7 @@ export class PartientService {
   }
 
   public showForUpdate(patientId: number): Observable<any> {
-    return this.http.get(`${this.hrefe}patients/showForUpdate/${patientId}`);
+    return this.http.get(`${this.hrefe}patients/showForUpdate/${patientId}`, {headers: {'X-Skip-Cache': 'true'}});
   }
 
   updatePatient(patient_id: number, data: FormData) {

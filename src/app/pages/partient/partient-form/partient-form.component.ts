@@ -1,4 +1,5 @@
 import { PermissionService } from '../../../services/authentication/permission.service';
+import { HistoryDocumentsComponent } from '../history-documents.component';
 import { CaseDocumentInputComponent } from '../case-document-input.component';
 import { FormFieldDirective } from '@shared/ui';
 import { SearchableSelectDirective } from '@shared/ui';
@@ -41,6 +42,7 @@ import { ViewChild } from '@angular/core';
   standalone: true,
   imports: [
     CaseDocumentInputComponent,
+    HistoryDocumentsComponent,
     FormFieldDirective,
     SearchableSelectDirective,
     FormHeaderComponent,
@@ -87,7 +89,8 @@ export class PartientFormComponent implements OnInit {
   diagnosisSearchCtrl = new FormControl('');
   filteredDiagnoses: any[] = [];
   selectedDiagnoses: any[] = [];
-  history_file?: string;
+  historyId?: number;
+  hasInvestigationResult = false;
   historyFileUrl: string | null = null;
 
   @ViewChild('autoTrigger') autoTrigger!: MatAutocompleteTrigger;
@@ -169,7 +172,7 @@ export class PartientFormComponent implements OnInit {
         position: [''],
       }),
       historyInfo: this.fb.group({
-        ...(this.hospitalUser && !this.data?.patient?.patient_id ? { mri_file: this.mriFile } : {}),
+        ...(this.hospitalUser ? { mri_file: this.mriFile } : {}),
         file_number: ['', Validators.required],
         referring_date: ['', Validators.required],
         reason_id: ['', Validators.required],
@@ -202,9 +205,13 @@ export class PartientFormComponent implements OnInit {
         const insurance = response.data.insurance;
 
         this.locationFilterCtrl.setValue(patient?.location_details || '');
-        const historyFile = response.data.history?.history_file;
-
-        this.historyFileUrl = historyFile;
+        this.historyId = history?.history_id;
+        this.historyFileUrl = history?.history_file ?? null;
+        this.hasInvestigationResult = !!history?.has_investigation_result;
+        if (this.hospitalUser && this.hasInvestigationResult) {
+          this.mriFile.removeValidators(Validators.required);
+          this.mriFile.updateValueAndValidity();
+        }
 
         this.patientForm.patchValue({
           basicInfo: {
@@ -577,6 +584,13 @@ export class PartientFormComponent implements OnInit {
       return;
     }
 
+    if (this.isEditMode && (!file.size || !/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf'))) {
+      (event.target as HTMLInputElement).value = '';
+      this.selectedFile = null;
+      this.fileError = 'Choose a PDF file up to 1 MB.';
+      return;
+    }
+
     const maxSize = 1 * 1024 * 1024;
 
     if (file.size > maxSize) {
@@ -603,7 +617,7 @@ export class PartientFormComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.patientForm.invalid) {
+    if (this.patientForm.invalid || (this.isEditMode && this.fileError)) {
       this.patientForm.markAllAsTouched();
       return;
     }
@@ -619,6 +633,9 @@ export class PartientFormComponent implements OnInit {
 
     this.loading = true;
     const formData = new FormData();
+    if (this.isEditMode && this.historyId) {
+      formData.append('history_id', String(this.historyId));
+    }
     const { basicInfo, historyInfo, insuranceInfo } = this.patientForm.value;
 
     Object.keys(basicInfo).forEach((key) => {
@@ -690,7 +707,7 @@ export class PartientFormComponent implements OnInit {
       error: (err) => {
         this.loading = false;
         this.uiFeedback.toast(
-          err?.error?.message || 'Unable to save patient',
+          err?.error?.errors?.mri_file?.[0] || err?.error?.errors?.history_file?.[0] || err?.error?.message || 'Unable to save patient',
           'error',
           5000,
         );

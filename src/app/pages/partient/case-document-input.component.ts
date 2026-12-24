@@ -14,7 +14,7 @@ import { FormControl, Validators } from '@angular/forms';
       <input #picker type="file" accept=".pdf,.jpg,.jpeg,.png" [required]="required" (change)="select(picker)" />
     </label>
     @if (control.value) {
-      <button type="button" (click)="picker.value = ''; select(picker)">Remove {{ label.toLowerCase() }}</button>
+      <button type="button" (click)="picker.value = ''; select(picker)">{{ replacing ? 'Cancel selection' : 'Remove ' + label.toLowerCase() }}</button>
     }
     @if (control.hasError('document')) {
       <p role="alert">Choose a PDF, JPG or PNG file up to 2 MB.</p>
@@ -37,6 +37,7 @@ import { FormControl, Validators } from '@angular/forms';
 })
 export class CaseDocumentInputComponent {
   @Input() customPicker = false;
+  @Input() replacing = false;
   @Input({required: true}) label!: string;
   @Input({required: true}) control!: FormControl<File | null>;
 

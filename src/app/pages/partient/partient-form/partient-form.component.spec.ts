@@ -1,7 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatStepper } from '@angular/material/stepper';
 import { of } from 'rxjs';
 import { FeedbackService } from '@shared/services/feedback.service';
@@ -197,4 +199,120 @@ describe('PartientFormComponent', () => {
     expect(Math.abs(restoredHeight - historyHeight)).toBeLessThan(2);
     flush();
   }));
+});
+
+describe('Patient edit attachments', () => {
+  let patients: jasmine.SpyObj<PartientService>;
+  let fixture: ComponentFixture<PartientFormComponent>;
+  let hospital: boolean;
+
+  beforeEach(() => {
+    hospital = true;
+    patients = jasmine.createSpyObj('PartientService', ['showForUpdate', 'updatePatient']);
+    patients.updatePatient.and.returnValue(of({}));
+    TestBed.configureTestingModule({
+      imports: [PartientFormComponent, NoopAnimationsModule],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: MAT_DIALOG_DATA, useValue: { patient: { patient_id: 8 } } },
+        { provide: MatDialogRef, useValue: { close: jasmine.createSpy() } },
+        { provide: MatDialog, useValue: { open: jasmine.createSpy().and.returnValue({ afterClosed: () => of(null) }) } },
+        { provide: PermissionService, useValue: { hasAnyStoredRole: () => hospital } },
+        { provide: FeedbackService, useValue: { toast: jasmine.createSpy(), fire: jasmine.createSpy() } },
+        { provide: PartientService, useValue: patients },
+        { provide: LocationService, useValue: { getLocation: () => of({ data: [] }) } },
+        { provide: ReasonsService, useValue: { getAllReasons: () => of({ data: [] }) } },
+        { provide: DiagnosisService, useValue: {} },
+      ],
+    });
+  });
+
+  function edit(hasResult = true) {
+    patients.showForUpdate.and.returnValue(of({ data: {
+      patient: { name: 'Sample', matibabu_card: '123456789012', zan_id: '123456789',
+        date_of_birth: '2001-01-01', gender: 'Female', phone: '0777000000', location_details: { location_id: 3 } },
+      history: { history_id: 12, file_number: 'A-1', referring_date: '2026-10-10', reason_details: { reason_id: 1 },
+        diagnoses: [{ diagnosis_id: 2 }], history_file: 'letter.pdf', has_investigation_result: hospital && hasResult,
+        history_of_presenting_illness: 'Note', investigations: 'Tests', management_done: 'Treatment', physical_findings: 'Findings' },
+    }}));
+    fixture = TestBed.createComponent(PartientFormComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  function pick(selector: string, file: File) {
+    const picker = fixture.nativeElement.querySelector(selector);
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    picker.files = transfer.files;
+    picker.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it('previews both saved documents for the selected history and omits unchanged files', () => {
+    const form = edit();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.patient-uploads .patient-upload').length).toBe(2);
+    const http = TestBed.inject(HttpTestingController);
+    const previews = root.querySelectorAll<HTMLButtonElement>('app-history-documents button');
+    expect(previews.length).toBe(2);
+    ['history_file', 'mri_file'].forEach((key, i) => {
+      previews[i].click();
+      http.expectOne(req => req.url.endsWith('/patients/showForUpdate/8/documents/12/' + key))
+        .flush(new Blob(['sample'], { type: i ? 'image/png' : 'application/pdf' }));
+    });
+    http.verify();
+    expect(TestBed.inject(MatDialog).open).toHaveBeenCalledTimes(2);
+    form.onSubmit();
+    const data = patients.updatePatient.calls.mostRecent().args[1];
+    expect(data.get('history_id')).toBe('12');
+    expect(data.has('mri_file')).toBeFalse();
+    expect(data.has('history_file')).toBeFalse();
+  });
+
+  it('requires a missing investigation result and submits a valid replacement independently', () => {
+    const form = edit(false);
+    form.onSubmit();
+    expect(form.mriFile.hasError('required')).toBeTrue();
+    pick('app-case-document-input input', new File(['invalid'], 'invalid.txt'));
+    form.onSubmit();
+    expect(patients.updatePatient).not.toHaveBeenCalled();
+    pick('app-case-document-input input', new File(['image'], 'result.png', { type: 'image/png' }));
+    form.onSubmit();
+    const data = patients.updatePatient.calls.mostRecent().args[1];
+    expect((data.get('mri_file') as File).name).toBe('result.png');
+    expect(data.has('history_file')).toBeFalse();
+  });
+
+  it('can cancel a result replacement and submit only the new letter', () => {
+    const form = edit();
+    pick('app-case-document-input input', new File(['image'], 'new.jpg'));
+    fixture.nativeElement.querySelector('app-case-document-input button').click();
+    pick('#history-file-input', new File(['letter'], 'updated.pdf', { type: 'application/pdf' }));
+    form.onSubmit();
+    const data = patients.updatePatient.calls.mostRecent().args[1];
+    expect(data.has('mri_file')).toBeFalse();
+    expect((data.get('history_file') as File).name).toBe('updated.pdf');
+  });
+
+  it('rejects an invalid letter and lets the user replace both attachments together', () => {
+    const form = edit();
+    pick('#history-file-input', new File(['image'], 'invalid.png', { type: 'image/png' }));
+    form.onSubmit();
+    expect(patients.updatePatient).not.toHaveBeenCalled();
+    pick('#history-file-input', new File(['letter'], 'new.pdf', { type: 'application/pdf' }));
+    pick('app-case-document-input input', new File(['scan'], 'new.jpg', { type: 'image/jpeg' }));
+    form.onSubmit();
+    const data = patients.updatePatient.calls.mostRecent().args[1];
+    expect((data.get('history_file') as File).name).toBe('new.pdf');
+    expect((data.get('mri_file') as File).name).toBe('new.jpg');
+  });
+
+  it('keeps the result picker and preview hidden for other roles', () => {
+    hospital = false;
+    const form = edit();
+    expect(fixture.nativeElement.querySelector('app-case-document-input')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('app-history-documents button').length).toBe(1);
+    expect(form.patientForm.get('historyInfo.mri_file')).toBeNull();
+  });
 });

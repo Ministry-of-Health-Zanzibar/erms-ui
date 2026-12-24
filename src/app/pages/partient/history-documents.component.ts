@@ -20,23 +20,27 @@ interface HistoryDocument {
   standalone: true,
   imports: [MatButtonModule, MatIconModule],
   template: `
-    <div class="heading">
-      <strong>Patient history documents</strong>
-      @if (documents.length > 1 && allAvailable) {
-        <button mat-stroked-button type="button" [disabled]="!!loading"
-                (click)="preview('combined', 'Combined patient documents')">
-          <mat-icon>picture_as_pdf</mat-icon>
-          {{ loading === 'combined' ? 'Preparing PDF…' : 'View combined PDF' }}
-        </button>
-      }
-    </div>
+    @if (!editPatientId) {
+      <div class="heading">
+        <strong>Patient history documents</strong>
+        @if (documents.length > 1 && allAvailable) {
+          <button mat-stroked-button type="button" [disabled]="!!loading"
+                  (click)="preview('combined', 'Combined patient documents')">
+            <mat-icon>picture_as_pdf</mat-icon>
+            {{ loading === 'combined' ? 'Preparing PDF…' : 'View combined PDF' }}
+          </button>
+        }
+      </div>
+    }
     @for (file of documents; track file.key) {
-      <div class="document">
-        <span><mat-icon>description</mat-icon>{{ file.label }}</span>
+      <div [class.document]="!editPatientId">
+        @if (!editPatientId) {
+          <span><mat-icon>description</mat-icon>{{ file.label }}</span>
+        }
         @if (file.available) {
           <button mat-button type="button" [disabled]="!!loading" [attr.aria-label]="'Preview ' + file.label"
                   (click)="preview(file.key, file.label)">
-            <mat-icon>visibility</mat-icon>{{ loading === file.key ? 'Opening…' : 'Preview' }}
+            <mat-icon>visibility</mat-icon>{{ loading === file.key ? 'Opening…' : editPatientId ? 'Preview saved file' : 'Preview' }}
           </button>
         } @else {
           <small>File unavailable</small>
@@ -58,6 +62,7 @@ interface HistoryDocument {
 export class HistoryDocumentsComponent implements OnChanges {
   @Input({required: true}) documents!: HistoryDocument[];
   @Input({required: true}) recordId!: number;
+  @Input() editPatientId?: number;
   @Input() referralType?: 'referral' | 'history';
   private readonly http = inject(HttpClient);
   private readonly dialog = inject(MatDialog);
@@ -78,7 +83,9 @@ export class HistoryDocumentsComponent implements OnChanges {
     if (this.loading || !this.recordId) return;
     this.loading = key;
     const resource = this.referralType ? 'referrals' : 'patient-histories';
-    const url = `${environment.baseUrl}${resource}/${this.recordId}/documents/${key}`;
+    const url = this.editPatientId
+      ? `${environment.baseUrl}patients/showForUpdate/${this.editPatientId}/documents/${this.recordId}/${key}`
+      : `${environment.baseUrl}${resource}/${this.recordId}/documents/${key}`;
     this.pending = this.http.get(url, {
       params: this.referralType ? {type: this.referralType} : undefined,
       headers: {'X-Skip-Cache': 'true'},
